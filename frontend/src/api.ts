@@ -2,7 +2,16 @@ import { useEffect, useState } from "react";
 
 export type Triple = [number, number, number];
 export type FormItem = { result: "W" | "D" | "L"; opponent: string; venue: "home" | "away"; score: string; date: string };
-export type Meta = { teams: string[]; season: string; through: string; matches: number };
+export type Meta = { teams: string[]; season: string; through: string; matches: number; players_updated: string };
+export type Fixture = { kickoff: string; home: string; away: string; probabilities: Triple };
+export type Metric = "score" | "assist" | "booked";
+export type Player = {
+  id: number; name: string; position: string; line: 1 | 2 | 3 | 4; likely_starter: boolean; expected_minutes: number;
+  available: number; fitness: string; form: "rising" | "falling" | "steady" | "unknown"; recent_goals: number; recent_assists: number;
+  chances: Record<Metric, number>; reasons: Record<Metric, string>;
+};
+export type Squad = { players: Player[]; missing: { name: string; fitness: string }[] };
+export type Headline = { title: string; link: string; source: string; published: string };
 export type Prediction = {
   home: string;
   away: string;
@@ -14,40 +23,38 @@ export type Prediction = {
   both_score: number;
   form: { home: FormItem[]; away: FormItem[] };
   meetings: { date: string; home: string; away: string; hg: number; ag: number }[];
+  squads: { home: Squad; away: Squad };
 };
 export type TableRow = {
   position: number; team: string; played: number; won: number; drawn: number; lost: number;
   gf: number; ga: number; points: number; attack: number; defence: number; form: ("W" | "D" | "L")[];
 };
+export type Bin = { predicted: number; observed: number; count: number };
 export type Evaluation = {
   matches: number; from: string; to: string; tuned_on: number;
   rows: { name: string; kind: "model" | "market" | "legacy" | "baseline"; accuracy: number; log_loss: number; rps: number }[];
-  calibration: { predicted: number; observed: number; count: number }[];
+  calibration: Bin[];
+  players?: {
+    from_week: number; to_week: number;
+    kinds: Record<Metric, { forecasts: number; log_loss: number; baseline_log_loss: number; calibration: Bin[] }>;
+  };
 };
 export type Tally = { played: number; correct: number; model_correct: number };
 export type ChallengeMatch = { id: string; date: string; home: string; away: string; form: { home: FormItem[]; away: FormItem[] } };
 export type Reveal = {
   score: [number, number]; result: number; pick: number; correct: boolean;
-  model_pick: number; model_correct: boolean; model_probabilities: Triple; record: Tally | null;
+  model_pick: number; model_correct: boolean; model_probabilities: Triple;
 };
-export type Leaderboard = { min_picks: number; rows: (Tally & { username: string })[] };
 
-export async function api<T>(path: string, body?: unknown): Promise<T> {
+export async function api<T>(path: string): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`/api${path}`, body === undefined ? undefined : {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
+    response = await fetch(`/api${path}`);
   } catch {
     throw new Error("Can't reach the server. Check your connection and try again.");
   }
-  if (response.status === 204) return undefined as T;
   const data = await response.json().catch(() => null);
-  if (!response.ok) {
-    throw new Error(typeof data?.detail === "string" ? data.detail : "That didn't work. Check what you entered and try again.");
-  }
+  if (!response.ok) throw new Error(typeof data?.detail === "string" ? data.detail : "The server couldn't answer. Try again in a minute.");
   return data as T;
 }
 
@@ -69,3 +76,5 @@ export function useApi<T>(path: string | null) {
 export const percent = (p: number, digits = 0) => `${(p * 100).toFixed(digits)}%`;
 export const day = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+/** Decimal odds at which a bet would break even if the chance is right. */
+export const fairOdds = (p: number) => { const o = 1 / p; return o >= 20 ? Math.round(o).toString() : o.toFixed(2); };

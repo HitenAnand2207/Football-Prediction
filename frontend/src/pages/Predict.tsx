@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
-import { day, percent, useApi, type Meta, type Prediction } from "../api";
+import { day, percent, useApi, type Fixture, type Meta, type Prediction } from "../api";
+import { Headlines } from "../Headlines";
+import { Lineups } from "../Lineups";
 import { Form, OutcomeBar } from "../shared";
 
-function initialTeams(teams: string[]): [string, string] {
+function initialTeams(teams: string[], fixtures: Fixture[]): [string, string] {
   const query = new URLSearchParams(location.search);
   const home = query.get("home") ?? "", away = query.get("away") ?? "";
   if (teams.includes(home) && teams.includes(away) && home !== away) return [home, away];
-  return teams.includes("Liverpool") && teams.includes("Arsenal") ? ["Liverpool", "Arsenal"] : [teams[0], teams[1]];
+  return fixtures.length ? [fixtures[0].home, fixtures[0].away] : [teams[0], teams[1]];
 }
 
 function ScoreGrid({ p }: { p: Prediction }) {
@@ -37,7 +39,7 @@ function ScoreGrid({ p }: { p: Prediction }) {
                 const side = i > j ? 0 : i === j ? 1 : 2;
                 return (
                   <td key={j} onMouseEnter={() => setActive([i, j])} onClick={() => setActive([i, j])}
-                    className={`cell o${side} ${strength > (side === 2 ? 0.85 : 0.6) ? "strong" : ""} ${i === top.home && j === top.away ? "top" : ""} ${active && i === h && j === a ? "active" : ""}`}
+                    className={`cell o${side} ${strength > (side === 0 ? 0.6 : 0.85) ? "strong" : ""} ${i === top.home && j === top.away ? "top" : ""} ${active && i === h && j === a ? "active" : ""}`}
                     style={{ "--s": `${Math.round(6 + strength * 94)}%` } as React.CSSProperties}>
                     {value >= 0.005 ? Math.round(value * 100) : <span className="muted">{"<1"}</span>}
                   </td>
@@ -53,8 +55,24 @@ function ScoreGrid({ p }: { p: Prediction }) {
   );
 }
 
-export function Predict({ meta }: { meta: Meta }) {
-  const [[home, away], setTeams] = useState(() => initialTeams(meta.teams));
+function FixtureStrip({ fixtures, home, away, onPick }: {
+  fixtures: Fixture[]; home: string; away: string; onPick: (home: string, away: string) => void;
+}) {
+  return (
+    <div className="strip" role="group" aria-label="Next matches">
+      {fixtures.map((f) => (
+        <button key={f.kickoff + f.home} aria-pressed={f.home === home && f.away === away} onClick={() => onPick(f.home, f.away)}>
+          <time dateTime={f.kickoff}>{new Date(f.kickoff).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</time>
+          <span>{f.home}</span><span>{f.away}</span>
+          <span className="outcome-bar" aria-hidden="true">{f.probabilities.map((v, i) => <i key={i} className={`o${i}`} style={{ flexGrow: v }} />)}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Predict({ meta, fixtures }: { meta: Meta; fixtures: Fixture[] }) {
+  const [[home, away], setTeams] = useState(() => initialTeams(meta.teams, fixtures));
   const query = `?home=${encodeURIComponent(home)}&away=${encodeURIComponent(away)}`;
   const { data: p, error } = useApi<Prediction>(`/predict${query}`);
 
@@ -75,21 +93,25 @@ export function Predict({ meta }: { meta: Meta }) {
   return (
     <>
       <section className="field">
+        {fixtures.length > 0 && <FixtureStrip fixtures={fixtures} home={home} away={away} onPick={(h, a) => setTeams([h, a])} />}
         <div className="field-inner">
           <div className="pitch">
-            <h1>Pick two teams, see every score.</h1>
-            <p>The model rates each side's attack and defence from {meta.matches} Premier League results, then works out how likely every scoreline is.</p>
+            <h1>Every score, every player, before kick-off.</h1>
+            <p>Choose a match. You get the chance of each scoreline, and who's likeliest to score, set one up or get booked.</p>
             <div className="teams">
               {select(0, "Home team", home)}
               <button className="swap" onClick={() => setTeams([away, home])}>Swap sides</button>
               {select(1, "Away team", away)}
             </div>
-            {p && <OutcomeBar probabilities={p.probabilities} home={p.home} away={p.away} />}
+            {p && <OutcomeBar probabilities={p.probabilities} home={p.home} away={p.away} odds />}
             {error && <p className="notice" role="alert">{error}</p>}
           </div>
           {p ? <ScoreGrid key={`${p.home}-${p.away}`} p={p} /> : <div className="coupon placeholder" />}
         </div>
       </section>
+
+      {p && <Lineups key={`${p.home}-${p.away}`} p={p} />}
+      {p && <Headlines home={p.home} away={p.away} />}
 
       {p && (
         <section className="page detail">

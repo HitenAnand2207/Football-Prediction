@@ -1,0 +1,39 @@
+import { useApi, type Headline } from "./api";
+
+export function ago(iso: string) {
+  const hours = Math.max(0, (Date.now() - Date.parse(iso)) / 3.6e6);
+  if (hours < 1) return "under an hour ago";
+  if (hours < 24) return `${Math.floor(hours)}h ago`;
+  return `${Math.floor(hours / 24)}d ago`;
+}
+
+export function HeadlineList({ items }: { items: Headline[] }) {
+  return (
+    <ul className="headlines">
+      {items.map((n) => (
+        <li key={n.link}><a href={n.link} target="_blank" rel="noreferrer">{n.title}</a><small>{n.source}, {ago(n.published)}</small></li>
+      ))}
+    </ul>
+  );
+}
+
+function Club({ team }: { team: string }) {
+  const { data, error } = useApi<Headline[]>(`/news?team=${encodeURIComponent(team)}`);
+  return (
+    <div>
+      <h3>{team}</h3>
+      {error && <p>{error}</p>}
+      {data && (data.length ? <HeadlineList items={data.slice(0, 5)} /> : <p>No headlines right now. Try again later.</p>)}
+    </div>
+  );
+}
+
+export function Headlines({ home, away }: { home: string; away: string }) {
+  return (
+    <section className="page news">
+      <h2>In the news</h2>
+      <p className="lede">Read these before you trust the numbers. Headlines are shown for you to judge and don't change any chance above.</p>
+      <div className="columns"><Club key={home} team={home} /><Club key={away} team={away} /></div>
+    </section>
+  );
+}

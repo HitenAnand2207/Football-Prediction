@@ -1,6 +1,5 @@
 import { useEffect, useState, type MouseEvent } from "react";
-import { api, day, useApi, type Meta } from "./api";
-import { AccountDialog, AuthDialog } from "./Auth";
+import { day, useApi, type Fixture, type Meta } from "./api";
 import { Accuracy } from "./pages/Accuracy";
 import { Challenge } from "./pages/Challenge";
 import { Predict } from "./pages/Predict";
@@ -15,14 +14,12 @@ const PAGES = [
 
 export function App() {
   const [path, setPath] = useState(location.pathname);
-  const [user, setUser] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<"auth" | "account" | null>(null);
   const { data: meta, error } = useApi<Meta>("/meta");
+  const fixtures = useApi<Fixture[]>("/fixtures");
 
   useEffect(() => {
     const onPop = () => setPath(location.pathname);
     addEventListener("popstate", onPop);
-    api<{ username: string | null }>("/auth/me").then((r) => setUser(r.username), () => {});
     return () => removeEventListener("popstate", onPop);
   }, []);
 
@@ -46,25 +43,26 @@ export function App() {
             <a key={p.path} href={p.path} onClick={go} aria-current={path === p.path ? "page" : undefined}>{p.label}</a>
           ))}
         </nav>
-        <button className="account" onClick={() => setDialog(user ? "account" : "auth")}>{user ?? "Sign in"}</button>
+        <a className="account" href="https://github.com/HitenAnand2207/Football-Prediction">Source code</a>
       </header>
 
       <main>
         {error && <p className="notice" role="alert">{error}</p>}
-        {path === "/challenge" ? <Challenge key={user ?? "guest"} user={user} onSignIn={() => setDialog("auth")} />
+        {path === "/challenge" ? <Challenge />
           : path === "/table" ? <Table meta={meta} />
           : path === "/accuracy" ? <Accuracy />
-          : path === "/" ? meta && <Predict meta={meta} />
+          : path === "/" ? meta && (fixtures.data || fixtures.error) && <Predict meta={meta} fixtures={fixtures.data ?? []} />
           : <section className="page"><h1>There's no page here</h1><p><a href="/" onClick={go}>Go to match predictions</a></p></section>}
       </main>
 
       <footer>
-        {meta && <p>Premier League results up to {day(meta.through)}, from football-data.co.uk. For fun and learning, not betting advice.</p>}
-        <p><a href="https://github.com/HitenAnand2207/Football-Prediction">Source code</a> <a href="/docs">API reference</a></p>
+        <div>
+          {meta && <p>Results up to {day(meta.through)}. Players and fitness updated {new Date(meta.players_updated).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}.</p>}
+          <p>Data from football-data.co.uk and Fantasy Premier League. Headlines from the BBC and the Guardian. Not affiliated with any of them.</p>
+          <p>These are estimates, not betting advice. If gambling stops being fun, <a href="https://www.begambleaware.org">GambleAware</a> can help.</p>
+        </div>
+        <p><a href="/docs">Free API</a> <a href="https://github.com/HitenAnand2207/Football-Prediction">Source code</a></p>
       </footer>
-
-      {dialog === "auth" && <AuthDialog onClose={() => setDialog(null)} onUser={setUser} />}
-      {dialog === "account" && user && <AccountDialog username={user} onClose={() => setDialog(null)} onUser={setUser} />}
     </>
   );
 }

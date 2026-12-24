@@ -1,4 +1,4 @@
-import { percent, type FormItem, type Triple } from "./api";
+import { fairOdds, percent, type FormItem, type Triple } from "./api";
 
 const WORD = { W: "Won", D: "Drew", L: "Lost" };
 
@@ -14,13 +14,13 @@ export function Form({ items }: { items: FormItem[] }) {
   );
 }
 
-export function OutcomeBar({ probabilities, home, away }: { probabilities: Triple; home: string; away: string }) {
+export function OutcomeBar({ probabilities, home, away, odds }: { probabilities: Triple; home: string; away: string; odds?: boolean }) {
   const names = [`${home} win`, "Draw", `${away} win`];
   return (
     <div className="outcome">
       <dl>
         {names.map((name, i) => (
-          <div key={i} className={`o${i}`}><dt>{name}</dt><dd>{percent(probabilities[i])}</dd></div>
+          <div key={i} className={`o${i}`}><dt>{name}</dt><dd>{percent(probabilities[i])}</dd>{odds && <dd className="odds">Fair odds {fairOdds(probabilities[i])}</dd>}</div>
         ))}
       </dl>
       <div className="outcome-bar" aria-hidden="true">

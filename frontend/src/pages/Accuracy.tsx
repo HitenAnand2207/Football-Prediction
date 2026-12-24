@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { day, percent, useApi, type Evaluation } from "../api";
+import { day, percent, useApi, type Evaluation, type Metric } from "../api";
 
 function Calibration({ bins }: { bins: Evaluation["calibration"] }) {
   const [active, setActive] = useState<number | null>(null);
@@ -41,6 +41,8 @@ function Calibration({ bins }: { bins: Evaluation["calibration"] }) {
   );
 }
 
+const KIND: Record<Metric, string> = { score: "Score", assist: "Assist", booked: "Be booked" };
+
 export function Accuracy() {
   const { data: e, error } = useApi<Evaluation>("/evaluation");
   if (error) return <section className="page"><p className="notice" role="alert">{error}</p></section>;
@@ -68,12 +70,35 @@ export function Accuracy() {
           </table>
           <p>Log loss and ranked probability score judge the percentages, not just the pick. Lower is better.</p>
           <h2>How to read this</h2>
-          <p>{e.matches} matches is a small sample, so the true accuracy could be about {Math.round(margin * 100)} points either way. The model knows nothing about injuries, line-ups or transfers. Bookmakers do, which is why they are the bar to aim for.</p>
-          <p>Settings were chosen on {e.tuned_on} earlier matches and then left alone, so the test matches had no say in them.</p>
+          <p>{e.matches} matches is a small sample, so the true accuracy could be about {Math.round(margin * 100)} points either way. Match chances come from results and shots alone. Injuries change the player chances, but not the match result.</p>
+          <p>Settings were chosen on {e.tuned_on} matches from 2021 to 2024. The matches on this page had no say in them.</p>
         </div>
         <div>
           <h2>When it says 60%, does it happen 60% of the time?</h2>
           <Calibration bins={e.calibration} />
+        </div>
+      </div>
+      <div className="columns after">
+        {e.players && (
+          <div>
+            <h2>Player chances</h2>
+            <p>Checked on gameweeks {e.players.from_week} to {e.players.to_week} this season, for everyone who played. The comparison is an average player in the same position.</p>
+            <table className="data compare">
+              <thead><tr><th scope="col">Chance to</th><th scope="col">Log loss</th><th scope="col">Average player</th><th scope="col">Forecasts</th></tr></thead>
+              <tbody>
+                {(Object.keys(KIND) as Metric[]).map((k) => {
+                  const r = e.players!.kinds[k];
+                  return <tr key={k}><th scope="row">{KIND[k]}</th><td>{r.log_loss.toFixed(3)}</td><td>{r.baseline_log_loss.toFixed(3)}</td><td>{r.forecasts}</td></tr>;
+                })}
+              </tbody>
+            </table>
+            <p>Lower is better. All three beat the average, bookings only just, so treat those as a rough guide.</p>
+          </div>
+        )}
+        <div>
+          <h2>If you're thinking of betting</h2>
+          <p>Bookmaker odds were more accurate than this model. Mixing the two was tested as well, and the best mix was the odds on their own.</p>
+          <p>So when the model disagrees with a bookmaker, the bookmaker is usually closer. Betting on those gaps should be expected to lose money.</p>
         </div>
       </div>
     </section>

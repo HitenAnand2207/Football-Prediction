@@ -1,39 +1,49 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, day, useApi, type ChallengeMatch, type Leaderboard, type Reveal, type Tally } from "../api";
+import { api, day, type ChallengeMatch, type Reveal, type Tally } from "../api";
 import { Form, OutcomeBar } from "../shared";
 
+const KEY = "challenge-score";
 const EMPTY: Tally = { played: 0, correct: 0, model_correct: 0 };
 
-export function Challenge({ user, onSignIn }: { user: string | null; onSignIn: () => void }) {
-  const [match, setMatch] = useState<ChallengeMatch | null>();
+function savedTally(): Tally {
+  try {
+    return { ...EMPTY, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
+  } catch {
+    return EMPTY;
+  }
+}
+
+export function Challenge() {
+  const [match, setMatch] = useState<ChallengeMatch>();
   const [reveal, setReveal] = useState<Reveal | null>(null);
-  const [tally, setTally] = useState<Tally>(EMPTY);
+  const [tally, setTally] = useState<Tally>(savedTally);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const { data: board } = useApi<Leaderboard>(`/leaderboard?after=${tally.played}`);
 
   const next = useCallback(async () => {
     setError("");
     try {
-      const r = await api<{ match: ChallengeMatch | null; record: Tally | null }>("/challenge");
-      setMatch(r.match);
+      setMatch(await api<ChallengeMatch>("/challenge"));
       setReveal(null);
-      if (r.record) setTally(r.record);
     } catch (e) { setError((e as Error).message); }
   }, []);
 
   useEffect(() => { void next(); }, [next]);
+
+  useEffect(() => {
+    try { localStorage.setItem(KEY, JSON.stringify(tally)); } catch { /* private browsing: the score lasts until you leave */ }
+  }, [tally]);
 
   async function choose(pick: number) {
     if (!match || busy) return;
     setBusy(true);
     setError("");
     try {
-      const r = await api<Reveal>("/challenge", { match_id: match.id, pick });
+      const r = await api<Reveal>(`/challenge/${encodeURIComponent(match.id)}?pick=${pick}`);
       setReveal(r);
-      setTally((t) => r.record ?? {
+      setTally((t) => ({
         played: t.played + 1, correct: t.correct + +r.correct, model_correct: t.model_correct + +r.model_correct,
-      });
+      }));
     } catch (e) { setError((e as Error).message); }
     setBusy(false);
   }
@@ -46,7 +56,6 @@ export function Challenge({ user, onSignIn }: { user: string | null; onSignIn: (
         <h1>Beat the model</h1>
         <p className="lede">Here's a real Premier League match. Like the model, you only get results from before kick-off. Who won?</p>
         {error && <p className="notice" role="alert">{error}</p>}
-        {match === null && <p>You've picked every match. Check the leaderboard to see how you did.</p>}
         {match && (
           <div className="slip">
             <p className="muted">{day(match.date)}</p>
@@ -82,18 +91,8 @@ export function Challenge({ user, onSignIn }: { user: string | null; onSignIn: (
           <div><dt>You</dt><dd>{tally.correct} of {tally.played}</dd></div>
           <div><dt>The model, same matches</dt><dd>{tally.model_correct} of {tally.played}</dd></div>
         </dl>
-        {!user && <p>This score disappears when you leave. <button className="link inline" onClick={onSignIn}>Sign in</button> to save your next picks.</p>}
-        <h2>Leaderboard</h2>
-        {board?.rows.length ? (
-          <table className="data">
-            <thead><tr><th scope="col">Player</th><th scope="col">Right</th><th scope="col">Model</th></tr></thead>
-            <tbody>{board.rows.map((r) => (
-              <tr key={r.username} className={r.username === user ? "me" : ""}>
-                <th scope="row">{r.username}</th><td>{r.correct} of {r.played}</td><td>{r.model_correct}</td>
-              </tr>))}
-            </tbody>
-          </table>
-        ) : <p>Nobody has qualified yet. Make {board?.min_picks ?? 10} picks while signed in to be first.</p>}
+        <p className="muted">Kept in this browser only.</p>
+        {tally.played > 0 && <button className="link" onClick={() => setTally(EMPTY)}>Start again from zero</button>}
       </aside>
     </section>
   );
