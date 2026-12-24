@@ -10,13 +10,6 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_PASSWORD: test
-        ports: ["5432:5432"]
-        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,9 +18,6 @@ jobs:
           cache: pip
       - run: pip install -r requirements-dev.txt
       - run: pytest
-      - run: pytest tests/test_app.py
-        env:
-          TEST_DATABASE_URL: postgresql://postgres:test@localhost:5432/postgres
   image:
     runs-on: ubuntu-latest
     steps:
@@ -37,3 +27,4 @@ jobs:
           docker run -d -p 8000:8000 app
           curl --retry 20 --retry-all-errors --retry-delay 1 -fsS localhost:8000/api/health
           curl -fsS localhost:8000/ | grep -q 'id="root"'
+          curl -fsS 'localhost:8000/api/predict?home=Arsenal&away=Chelsea' | grep -q squads

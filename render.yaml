@@ -4,8 +4,3 @@ services:
     runtime: docker
     plan: free
     healthCheckPath: /api/health
-    envVars:
-      - key: DATABASE_URL
-        sync: false # Render asks for this once; paste the Neon connection string
-      - key: COOKIE_SECURE
-        value: "1"
