@@ -43,7 +43,6 @@ export function App() {
             <a key={p.path} href={p.path} onClick={go} aria-current={path === p.path ? "page" : undefined}>{p.label}</a>
           ))}
         </nav>
-        <a className="account" href="https://github.com/HitenAnand2207/Football-Prediction">Source code</a>
       </header>
 
       <main>
@@ -61,7 +60,7 @@ export function App() {
           <p>Data from football-data.co.uk and Fantasy Premier League. Headlines from the BBC and the Guardian. Not affiliated with any of them.</p>
           <p>These are estimates, not betting advice. If gambling stops being fun, <a href="https://www.begambleaware.org">GambleAware</a> can help.</p>
         </div>
-        <p><a href="/docs">Free API</a> <a href="https://github.com/HitenAnand2207/Football-Prediction">Source code</a></p>
+        <p><a href="/docs">Free API</a></p>
       </footer>
     </>
   );

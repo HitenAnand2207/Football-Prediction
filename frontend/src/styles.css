@@ -42,9 +42,7 @@ nav a { padding: 0.4rem 0; border-bottom: 3px solid transparent; white-space: no
 nav a:hover { border-color: #ffffff4d; }
 nav a[aria-current] { border-color: var(--flood); }
 /* Skewed controls: the slant of a broadcast score graphic */
-.masthead .account, .swap, .primary, .tabs { transform: skewX(-9deg); }
-.masthead .account { padding: 0.35rem 1rem; border: 1.5px solid #ffffff59; font-weight: 600; }
-.masthead .account:hover { background: var(--chalk); color: var(--night); }
+.swap, .primary, .tabs { transform: skewX(-9deg); }
 
 /* Predict: a pitch under floodlights */
 .field { position: relative; isolation: isolate; overflow: hidden; padding: clamp(1.25rem, 3vw, 2rem) clamp(1rem, 4vw, 3rem) clamp(2.5rem, 6vw, 5rem); background: linear-gradient(#07120d, #0b2417 55%, #0f3520); }
@@ -223,7 +221,6 @@ figcaption { margin: 0.75rem 0; min-height: 3em; }
 
 footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; max-width: 78rem; margin: auto; padding: 2rem clamp(1rem, 4vw, 3rem) 3rem; color: var(--soft); font-size: 0.95rem; }
 footer > div { display: grid; gap: 0.3rem; }
-footer a + a { margin-left: 1rem; }
 
 @media (max-width: 60rem) {
   .field-inner, .challenge, .picks { grid-template-columns: minmax(0, 1fr); }
