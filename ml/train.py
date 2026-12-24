@@ -69,12 +69,10 @@ def calibration(probs, results, edges=(0, 0.15, 0.25, 0.35, 0.5, 0.65, 1.0001)) 
 
 def main() -> None:
     matches = load_matches()
-    # Always score on the most recent season's later matches.
-    first = next(i for i, m in enumerate(matches) if m.season == matches[-1].season)
-    start = first + WARMUP if first == 0 else first
-    test_start = start + TUNE
-    if len(matches) - test_start < 50:
-        raise SystemExit("Not enough matches in the latest season to evaluate. Keep the previous season's data.")
+    # The tuning block stays fixed as seasons are added, so new results are always unseen.
+    start, test_start = WARMUP, WARMUP + TUNE
+    if len(matches) - test_start < 100:
+        raise SystemExit("Not enough matches to evaluate. Keep the earlier seasons in data/.")
     # Never split one day between tuning and testing.
     while matches[test_start].date == matches[test_start - 1].date:
         test_start += 1
