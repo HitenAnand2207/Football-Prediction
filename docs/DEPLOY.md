@@ -26,7 +26,8 @@ Treat it like a password. Never commit it.
 ## 3. Create the website
 
 1. Sign up at [render.com](https://render.com) with GitHub.
-2. Choose **New > Blueprint** and pick this repository. Render reads `render.yaml`.
+2. Click **Deploy to Render** in the README, or choose **New > Blueprint** and pick this repository.
+   Render reads `render.yaml`.
 3. Paste the Neon string when it asks for `DATABASE_URL`.
 4. Check that the plan says **Free**, then apply.
 
@@ -54,10 +55,10 @@ Open the site a minute beforehand so it is awake.
 
 ## Updating
 
-Every push to `main` redeploys. To add newer seasons:
+Every push to `main` redeploys. To refresh the current season's results:
 
 ```
-python -m ml.fetch 2526 2627
+python -m ml.fetch 2627
 python -m ml.train
 ```
 

@@ -3,29 +3,32 @@
 Pick two Premier League teams and see the probability of every scoreline. Then try to out-predict
 the model on real matches.
 
+[![CI](https://github.com/HitenAnand2207/Football-Prediction/actions/workflows/ci.yml/badge.svg)](https://github.com/HitenAnand2207/Football-Prediction/actions/workflows/ci.yml)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/HitenAnand2207/Football-Prediction)
+
 **React + TypeScript, FastAPI, Postgres, and a Dixon-Coles goals model written in NumPy.**
 
 ## How good is it?
 
-Tested on 195 matches from December 2024 to May 2025. Each match was predicted using only earlier results.
+Tested on 735 matches from December 2024 to December 2026. Each match was predicted using only earlier results.
 
 | Forecaster | Right result | Log loss | Ranked probability score |
 |---|---|---|---|
-| **This model** | **55.4%** | **0.970** | **0.204** |
-| Bookmaker closing odds | 59.0% | 0.952 | 0.197 |
-| Previous XGBoost version | 47.7% | 1.041 | 0.227 |
-| Always the average result | 41.0% | 1.076 | 0.240 |
+| **This model** | **49.3%** | **1.014** | **0.207** |
+| Bookmaker closing odds | 51.6% | 1.000 | 0.203 |
+| Previous XGBoost version | 45.7% | 1.055 | 0.221 |
+| Always the average result | 42.3% | 1.080 | 0.230 |
 
-Lower is better for the last two columns. With 195 matches, accuracy is uncertain by about 7 points
+Lower is better for the last two columns. With 735 matches, accuracy is uncertain by about 4 points
 either way.
 
 ### Why the first version was replaced
 
 Version 1 reported 71% accuracy. That number was wrong: the model was being scored on matches it had
 trained on. Cross-validated accuracy was 39.8%, below always guessing a home win (40.8%).
-Thirty-five features and 350 trees are too many for 380 matches.
+Thirty-five features and 350 trees were too many for its 380 matches.
 
-Version 2 has about 40 parameters, shrinks them towards an average team, and is only ever tested
+Version 2 has two ratings per team, shrinks them towards an average team, and is only ever tested
 forward in time. The old code is in `legacy/`, and its predictions are kept for comparison.
 
 ## How the model works
@@ -65,7 +68,7 @@ Open http://localhost:8000. For frontend work, also run `npm run dev` in `fronte
 |---|---|
 | `pytest` | Run the tests |
 | `python -m ml.train` | Backtest, refit and write `artifacts/model.json` |
-| `python -m ml.fetch 2526` | Download another season |
+| `python -m ml.fetch 2627` | Download a season, or refresh the current one |
 
 To put it online for free, follow [docs/DEPLOY.md](docs/DEPLOY.md).
 
