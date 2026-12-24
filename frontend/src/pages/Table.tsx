@@ -1,4 +1,5 @@
 import { useApi, type Meta, type TableRow } from "../api";
+import { Shirt } from "../Shirt";
 
 function Strength({ value, max }: { value: number; max: number }) {
   const width = `${(Math.abs(value) / max) * 50}%`;
@@ -33,7 +34,7 @@ export function Table({ meta }: { meta?: Meta }) {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.team}>
-                  <td>{r.position}</td><th scope="row">{r.team}</th>
+                  <td>{r.position}</td><th scope="row"><Shirt team={r.team} />{r.team}</th>
                   <td>{r.played}</td><td>{r.won}</td><td>{r.drawn}</td><td>{r.lost}</td>
                   <td>{r.gf}–{r.ga}</td><td><strong>{r.points}</strong></td>
                   <td className="left"><Strength value={r.attack} max={max} /></td>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { day, percent, useApi, type Fixture, type Meta, type Prediction } from "../api";
 import { Headlines } from "../Headlines";
 import { Lineups } from "../Lineups";
+import { Shirt } from "../Shirt";
 import { Form, OutcomeBar } from "../shared";
 
 function initialTeams(teams: string[], fixtures: Fixture[]): [string, string] {
@@ -39,7 +40,7 @@ function ScoreGrid({ p }: { p: Prediction }) {
                 const side = i > j ? 0 : i === j ? 1 : 2;
                 return (
                   <td key={j} onMouseEnter={() => setActive([i, j])} onClick={() => setActive([i, j])}
-                    className={`cell o${side} ${strength > (side === 0 ? 0.6 : 0.85) ? "strong" : ""} ${i === top.home && j === top.away ? "top" : ""} ${active && i === h && j === a ? "active" : ""}`}
+                    className={`cell o${side} ${strength > 0.85 ? "strong" : ""} ${i === top.home && j === top.away ? "top" : ""} ${active && i === h && j === a ? "active" : ""}`}
                     style={{ "--s": `${Math.round(6 + strength * 94)}%` } as React.CSSProperties}>
                     {value >= 0.005 ? Math.round(value * 100) : <span className="muted">{"<1"}</span>}
                   </td>
@@ -63,7 +64,7 @@ function FixtureStrip({ fixtures, home, away, onPick }: {
       {fixtures.map((f) => (
         <button key={f.kickoff + f.home} aria-pressed={f.home === home && f.away === away} onClick={() => onPick(f.home, f.away)}>
           <time dateTime={f.kickoff}>{new Date(f.kickoff).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</time>
-          <span>{f.home}</span><span>{f.away}</span>
+          <span className="side"><Shirt team={f.home} />{f.home}</span><span className="side"><Shirt team={f.away} />{f.away}</span>
           <span className="outcome-bar" aria-hidden="true">{f.probabilities.map((v, i) => <i key={i} className={`o${i}`} style={{ flexGrow: v }} />)}</span>
         </button>
       ))}
@@ -83,7 +84,7 @@ export function Predict({ meta, fixtures }: { meta: Meta; fixtures: Fixture[] })
     side === 0 ? [team, team === a ? h : a] : [team === h ? a : h, team]);
 
   const select = (side: 0 | 1, label: string, value: string) => (
-    <label>{label}
+    <label><Shirt team={value} />{label}
       <select value={value} onChange={(e) => choose(side, e.target.value)}>
         {meta.teams.map((t) => <option key={t}>{t}</option>)}
       </select>

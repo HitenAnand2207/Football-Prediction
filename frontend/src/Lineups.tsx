@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from "react";
 import { fairOdds, percent, useApi, type Headline, type Metric, type Player, type Prediction } from "./api";
 import { HeadlineList } from "./Headlines";
+import { Shirt } from "./Shirt";
 
 const METRICS: { key: Metric; tab: string; list: string }[] = [
   { key: "score", tab: "Score", list: "Likeliest to score" },
@@ -32,7 +33,7 @@ function Detail({ pick, team }: { pick: Pick; team: string }) {
   const named = surname.length > 3 ? news?.filter((n) => new RegExp(`(^|[^\\p{L}])${surname.replace(/[^\p{L}'-]/gu, "")}([^\\p{L}]|$)`, "u").test(n.title)).slice(0, 2) : [];
   return (
     <div className="player">
-      <h3>{p.name}</h3>
+      <h3><Shirt team={team} />{p.name}</h3>
       <p className="muted">{p.position}, {team}. About {p.expected_minutes} minutes expected.</p>
       <table className="data">
         <thead><tr><th scope="col">Chance to</th><th scope="col">Chance</th><th scope="col">Fair odds</th></tr></thead>
@@ -75,7 +76,7 @@ export function Lineups({ p }: { p: Prediction }) {
             <path d="M52.5 0V68M0 13.8H16.5V54.2H0M105 13.8H88.5V54.2H105M0 24.8H5.5V43.2H0M105 24.8H99.5V43.2H105" />
             <ellipse cx="52.5" cy="34" rx="9.15" ry="9.15" />
           </svg>
-          <span className="team-name">{p.home}</span><span className="team-name away">{p.away}</span>
+          <span className="team-name"><Shirt team={p.home} />{p.home}</span><span className="team-name away"><Shirt team={p.away} />{p.away}</span>
           {spots.map(({ player, side, along, across }) => {
             const chance = player.chances[metric];
             return (
@@ -96,7 +97,7 @@ export function Lineups({ p }: { p: Prediction }) {
               {ranked.map(({ player, side }) => (
                 <li key={player.id}>
                   <button aria-pressed={pick.player.id === player.id} onClick={() => setChosen({ player, side })}>
-                    <i className={side ? "o2" : "o0"} aria-hidden="true" />
+                    <Shirt team={teams[side]} />
                     <span><strong>{player.name}</strong> {teams[side]}<small>{player.reasons[metric]}</small></span>
                     <b>{percent(player.chances[metric])}</b>
                   </button>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, day, type ChallengeMatch, type Reveal, type Tally } from "../api";
 import { Form, OutcomeBar } from "../shared";
+import { Shirt } from "../Shirt";
 
 const KEY = "challenge-score";
 const EMPTY: Tally = { played: 0, correct: 0, model_correct: 0 };
@@ -60,9 +61,9 @@ export function Challenge() {
           <div className="slip">
             <p className="muted">{day(match.date)}</p>
             <div className="versus">
-              <div><h2>{match.home}</h2><Form items={match.form.home} /></div>
+              <div><Shirt team={match.home} /><h2>{match.home}</h2><Form items={match.form.home} /></div>
               <p className="final" aria-live="polite">{reveal ? `${reveal.score[0]}–${reveal.score[1]}` : "v"}</p>
-              <div><h2>{match.away}</h2><Form items={match.form.away} /></div>
+              <div><Shirt team={match.away} /><h2>{match.away}</h2><Form items={match.form.away} /></div>
             </div>
             <div className="options">
               {options.map((label, i) => (

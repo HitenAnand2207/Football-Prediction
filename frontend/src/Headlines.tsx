@@ -1,4 +1,5 @@
 import { useApi, type Headline } from "./api";
+import { Shirt } from "./Shirt";
 
 export function ago(iso: string) {
   const hours = Math.max(0, (Date.now() - Date.parse(iso)) / 3.6e6);
@@ -21,7 +22,7 @@ function Club({ team }: { team: string }) {
   const { data, error } = useApi<Headline[]>(`/news?team=${encodeURIComponent(team)}`);
   return (
     <div>
-      <h3>{team}</h3>
+      <h3><Shirt team={team} />{team}</h3>
       {error && <p>{error}</p>}
       {data && (data.length ? <HeadlineList items={data.slice(0, 5)} /> : <p>No headlines right now. Try again later.</p>)}
     </div>
