@@ -1,0 +1,27 @@
+"""Download Premier League seasons from football-data.co.uk into data/.
+
+    python -m ml.fetch 2526 2627     # then: python -m ml.train
+"""
+import re
+import sys
+import urllib.request
+
+from ml.data import DATA_DIR
+
+
+def main(seasons: list[str]) -> None:
+    if not seasons or not all(re.fullmatch(r"\d{4}", s) for s in seasons):
+        raise SystemExit("Give seasons as four digits, for example 2526 for 2025/26.")
+    for season in seasons:
+        url = f"https://football-data.co.uk/mmz4281/{season}/E0.csv"
+        request = urllib.request.Request(url, headers={"User-Agent": "football-prediction"})
+        with urllib.request.urlopen(request, timeout=30) as response:
+            content = response.read()
+        if b"HomeTeam" not in content[:500]:
+            raise SystemExit(f"{url} did not return match data. Nothing was saved for {season}.")
+        (DATA_DIR / f"E0-{season}.csv").write_bytes(content)
+        print(f"Saved data/E0-{season}.csv")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
