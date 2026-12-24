@@ -1,53 +1,79 @@
 # Football match prediction
 
-Pick two Premier League teams and see the probability of every scoreline. Then try to out-predict
-the model on real matches.
+Free, open-source Premier League predictions: the chance of every scoreline, and which players are
+likeliest to score, assist or be booked. No account, no ads, no tracking.
 
 [![CI](https://github.com/HitenAnand2207/Football-Prediction/actions/workflows/ci.yml/badge.svg)](https://github.com/HitenAnand2207/Football-Prediction/actions/workflows/ci.yml)
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/HitenAnand2207/Football-Prediction)
 
-**React + TypeScript, FastAPI, Postgres, and a Dixon-Coles goals model written in NumPy.**
+**React + TypeScript, FastAPI, and a Dixon-Coles goals model written in NumPy.**
+
+## What it does
+
+- **Match chances.** Every scoreline from 0-0 to 5-5, with fair odds.
+- **Player chances.** Likely line-ups on a tactics board, with the reasons behind each number.
+- **Fitness and form.** Injured and suspended players drop out automatically. Recent output is compared with the season.
+- **News.** Club headlines from the BBC and the Guardian, matched to players by name.
+- **Beat the model.** Guess real past matches against it.
 
 ## How good is it?
 
-Tested on 735 matches from December 2024 to December 2026. Each match was predicted using only earlier results.
+### Matches
+
+735 matches from December 2024 to December 2026, each predicted using only earlier results.
 
 | Forecaster | Right result | Log loss | Ranked probability score |
 |---|---|---|---|
-| **This model** | **49.3%** | **1.014** | **0.207** |
+| **This model** | **49.1%** | **1.010** | **0.206** |
 | Bookmaker closing odds | 51.6% | 1.000 | 0.203 |
 | Previous XGBoost version | 45.7% | 1.055 | 0.221 |
-| Always the average result | 42.3% | 1.080 | 0.230 |
+| Always the average result | 42.3% | 1.082 | 0.230 |
 
-Lower is better for the last two columns. With 735 matches, accuracy is uncertain by about 4 points
-either way.
+Lower is better for the last two columns. Accuracy is uncertain by about 4 points either way.
 
-### Why the first version was replaced
+### Players
 
-Version 1 reported 71% accuracy. That number was wrong: the model was being scored on matches it had
-trained on. Cross-validated accuracy was 39.8%, below always guessing a home win (40.8%).
-Thirty-five features and 350 trees were too many for its 380 matches.
+2,475 forecasts from gameweeks 9 to 16 of 2026/27, compared with an average player in the same position.
 
-Version 2 has two ratings per team, shrinks them towards an average team, and is only ever tested
-forward in time. The old app is in the Git history, and `ml/legacy_benchmark.py` reproduces its score.
+| Chance to | Log loss | Average player |
+|---|---|---|
+| Score | 0.243 | 0.248 |
+| Assist | 0.256 | 0.273 |
+| Be booked | 0.418 | 0.422 |
 
-## How the model works
+### If you want to bet with it
 
-1. Every team gets an attack and a defence rating, fitted with penalised Poisson regression.
-2. The target blends goals with shots on target, because one scoreline says little about how well a team played.
-3. Recent matches count for more.
-4. The two expected-goals figures give a probability for every score, with the Dixon-Coles correction for low scores.
-5. Win, draw, over 2.5 goals and both-teams-score are all sums over that one grid, so they never contradict each other.
+Don't expect to win. Bookmaker odds were more accurate, and mixing the model into them didn't help
+(`python -m ml.blend_check`). When the two disagree, the bookmaker is usually closer.
 
-It doesn't know about injuries, line-ups or transfers.
+## How it works
 
-## Accounts
+1. Every team gets an attack and a defence rating from penalised Poisson regression on goals and shots on
+   target. Recent matches count for more, and promoted teams start below average.
+2. Those give each side's expected goals, and a probability for every score.
+3. A team's expected goals are shared among its players by their expected goals, expected assists and likely
+   minutes. Small samples are pulled towards the average for the position.
 
-- Passwords are hashed with bcrypt. Sessions live on the server and the database stores only a hash of each token.
-- Cookies are HttpOnly, SameSite and, in production, Secure. Posts from other sites are rejected.
-- Repeated sign-in attempts are rate limited.
-- No email is collected, so a lost password can't be reset.
-- Everything except saving picks works without an account.
+Settings were chosen on 2021-24 only.
+
+**What it doesn't do.** It can't measure morale, so it shows evidence instead: form, fitness and headlines.
+Headlines never change a number, because there was no way to show that they help. Injuries change
+player chances but not the match result. Bookings stand in for mistakes: errors aren't in the free data.
+
+**Why version 1 was replaced.** It reported 71% accuracy because it was scored on matches it had trained on.
+Cross-validated, it managed 39.8%, below always guessing a home win. `ml/legacy_benchmark.py` reproduces its
+score on the test above.
+
+## Free API
+
+Anyone can call it, from any site. Interactive docs are at `/docs`.
+
+| Request | Returns |
+|---|---|
+| `/api/fixtures` | The next ten matches with chances |
+| `/api/predict?home=Arsenal&away=Chelsea` | Scorelines, players, form and past meetings |
+| `/api/table` | League table and team ratings |
+| `/api/news?team=Arsenal` | Recent headlines |
 
 ## Run it
 
@@ -67,19 +93,20 @@ Open http://localhost:8000. For frontend work, also run `npm run dev` in `fronte
 | Command | What it does |
 |---|---|
 | `pytest` | Run the tests |
-| `python -m ml.train` | Backtest, refit and write `artifacts/model.json` |
 | `python -m ml.fetch 2627` | Download a season, or refresh the current one |
+| `python -m ml.train` | Choose settings, backtest and refit the match model |
+| `python -m ml.backtest_players` | Check player predictions and refresh the player snapshot |
 
 To put it online for free, follow [docs/DEPLOY.md](docs/DEPLOY.md).
 
-## Layout
+## Contributing
 
-```
-ml/          data loading, model, backtest
-backend/     API, accounts, database
-frontend/    React app
-artifacts/   the fitted model, as JSON
-tests/       API, auth and data-leakage tests
-```
+Issues and pull requests are welcome. If you change a model, include its backtest numbers before and after.
+Ideas: other leagues, confirmed line-ups, and a test of whether missing players improve match predictions.
 
-Match data comes from [football-data.co.uk](https://www.football-data.co.uk). For learning, not betting advice.
+## Licence and data
+
+The code is under the [MIT licence](LICENSE). The data isn't covered by it: results come from
+[football-data.co.uk](https://www.football-data.co.uk), player data from
+[Fantasy Premier League](https://fantasy.premierleague.com), and headlines link to their publishers.
+This project isn't affiliated with any of them. Check their terms before using the data commercially.
