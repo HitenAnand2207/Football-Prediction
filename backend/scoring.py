@@ -7,10 +7,10 @@ MAX_GOALS = 10
 
 
 def expected_goals(model, home: str, away: str) -> tuple[float, float]:
-    """`model` is a dict with base, home_adv, attack and defence. Unknown teams count as average."""
-    attack, defence = model["attack"], model["defence"]
-    lh = model["base"] + model["home_adv"] + attack.get(home, 0.0) - defence.get(away, 0.0)
-    la = model["base"] + attack.get(away, 0.0) - defence.get(home, 0.0)
+    """`model` is a dict with base, home_adv, attack and defence. Teams it has not seen are treated as promoted."""
+    attack, defence, new = model["attack"], model["defence"], model["newcomer"]
+    lh = model["base"] + model["home_adv"] + attack.get(home, new) - defence.get(away, new)
+    la = model["base"] + attack.get(away, new) - defence.get(home, new)
     return math.exp(lh), math.exp(la)
 
 

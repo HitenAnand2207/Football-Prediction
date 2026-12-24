@@ -19,7 +19,8 @@ def main(seasons: list[str]) -> None:
             content = response.read()
         if b"HomeTeam" not in content[:500]:
             raise SystemExit(f"{url} did not return match data. Nothing was saved for {season}.")
-        (DATA_DIR / f"E0-{season}.csv").write_bytes(content)
+        # The first season in the project is stored as matches.csv
+        (DATA_DIR / ("matches.csv" if season == "2425" else f"E0-{season}.csv")).write_bytes(content)
         print(f"Saved data/E0-{season}.csv")
 
 

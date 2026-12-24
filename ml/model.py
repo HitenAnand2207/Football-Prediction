@@ -23,6 +23,7 @@ class Params:
     ridge: float = 6.0          # strength of shrinkage towards an average team
     half_life: float = 240.0    # days until a match counts half as much
     shot_weight: float = 0.5    # share of the target that comes from shots on target
+    newcomer: float = 0.0       # how far below average promoted teams are assumed to start
 
 
 @dataclass(frozen=True)
@@ -32,6 +33,7 @@ class Fit:
     rho: float                  # Dixon-Coles low-score correction
     attack: dict[str, float]
     defence: dict[str, float]
+    newcomer: float             # rating for a team with no matches yet
 
 
 def _low_score_factor(lh, la, rho):
@@ -69,11 +71,20 @@ def fit(matches: list[Match], as_of: date, params: Params = Params()) -> Fit:
     penalty = np.full(2 + 2 * k, params.ridge)
     penalty[:2] = 1e-6
 
+    # Teams are shrunk towards average, except promoted ones, which start lower.
+    season = as_of.year if as_of.month >= 7 else as_of.year - 1
+    last_season = {t for m in matches if m.season == season - 1 for t in (m.home, m.away)}
+    newcomer = -params.newcomer if last_season else 0.0
+    prior = np.zeros(2 + 2 * k)
+    for team, i in index.items():
+        if last_season and team not in last_season:
+            prior[[2 + i, 2 + k + i]] = newcomer
+
     beta = np.zeros(2 + 2 * k)
     beta[0] = math.log(max(np.average(y, weights=w), 0.1))
     for _ in range(50):  # Newton's method; the problem is convex
         mu = np.exp(np.clip(X @ beta, -5, 3))
-        grad = X.T @ (w * (y - mu)) - penalty * beta
+        grad = X.T @ (w * (y - mu)) - penalty * (beta - prior)
         hess = (X * (w * mu)[:, None]).T @ X + np.diag(penalty)
         step = np.linalg.solve(hess, grad)
         beta += step
@@ -96,4 +107,5 @@ def fit(matches: list[Match], as_of: date, params: Params = Params()) -> Fit:
         float(beta[0]), float(beta[1]), float(rho),
         {t: float(beta[2 + i]) for t, i in index.items()},
         {t: float(beta[2 + k + i]) for t, i in index.items()},
+        newcomer,
     )

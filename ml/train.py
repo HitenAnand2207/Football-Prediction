@@ -9,21 +9,22 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict
-from datetime import timedelta
+from datetime import date, timedelta
+from concurrent.futures import ProcessPoolExecutor
 from itertools import groupby, product
 from pathlib import Path
 
 import numpy as np
 
 from backend.scoring import expected_goals, outcome_probabilities, score_grid
-from ml.data import Match, load_matches
+from ml.data import Match, load_matches, match_dict
 from ml.model import Params, fit
 
 ROOT = Path(__file__).resolve().parent.parent
 ARTIFACT = ROOT / "artifacts" / "model.json"
 LEGACY = ROOT / "ml" / "legacy_benchmark.json"
-WARMUP = 80     # matches needed before the first prediction
-TUNE = 100      # matches used to choose hyperparameters
+TUNE_FROM, TUNE_TO = date(2021, 7, 1), date(2024, 7, 1)  # used only to choose hyperparameters
+TEST_FROM = date(2024, 12, 30)  # fixed, so scores stay comparable as the model changes
 
 
 def walk_forward(matches: list[Match], start: int, stop: int, params: Params) -> dict[str, list[float]]:
@@ -67,23 +68,25 @@ def calibration(probs, results, edges=(0, 0.15, 0.25, 0.35, 0.5, 0.65, 1.0001)) 
     return bins
 
 
+def first_on(matches: list[Match], day: date) -> int:
+    return next(i for i, m in enumerate(matches) if m.date >= day)
+
+
+def tuning_loss(params: Params) -> float:
+    matches = load_matches()
+    start, stop = first_on(matches, TUNE_FROM), first_on(matches, TUNE_TO)
+    predictions = walk_forward(matches, start, stop, params)
+    return metrics(list(predictions.values()), [m.result for m in matches[start:stop]])["log_loss"]
+
+
 def main() -> None:
     matches = load_matches()
-    # The tuning block stays fixed as seasons are added, so new results are always unseen.
-    start, test_start = WARMUP, WARMUP + TUNE
-    if len(matches) - test_start < 100:
-        raise SystemExit("Not enough matches to evaluate. Keep the earlier seasons in data/.")
-    # Never split one day between tuning and testing.
-    while matches[test_start].date == matches[test_start - 1].date:
-        test_start += 1
+    grid = [Params(*g) for g in product((3, 6, 12), (120, 240, 400), (0.5, 0.7, 0.85), (0.0, 0.15, 0.3))]
+    with ProcessPoolExecutor() as pool:
+        best = grid[int(np.argmin(list(pool.map(tuning_loss, grid))))]
+    print("Chosen on 2021-24:", best)
 
-    tune_results = [m.result for m in matches[start:test_start]]
-    best = min(
-        (Params(r, h, s) for r, h, s in product((3, 6, 12), (120, 240, 480), (0.0, 0.5, 0.8))),
-        key=lambda q: metrics(list(walk_forward(matches, start, test_start, q).values()), tune_results)["log_loss"],
-    )
-    print("Chosen on tuning block:", best)
-
+    start, test_start = first_on(matches, TUNE_TO), first_on(matches, TEST_FROM)
     backtest = walk_forward(matches, start, len(matches), best)
     test = matches[test_start:]
     results = [m.result for m in test]
@@ -108,18 +111,17 @@ def main() -> None:
     artifact = {
         "params": asdict(best),
         "model": asdict(final),
-        "matches": [
-            {"id": m.id, "date": m.date.isoformat(), "season": m.season, "home": m.home, "away": m.away,
-             "hg": m.hg, "ag": m.ag, "hst": m.hst, "ast": m.ast}
-            for m in matches
-        ],
+        "matches": [match_dict(m) for m in matches],
         "backtest": {k: [round(x, 4) for x in v] for k, v in backtest.items()},
         "evaluation": {
             "matches": len(test), "from": test[0].date.isoformat(), "to": test[-1].date.isoformat(),
-            "tuned_on": test_start - start, "rows": rows, "calibration": calibration(ours, results),
+            "tuned_on": first_on(matches, TUNE_TO) - first_on(matches, TUNE_FROM), "rows": rows, "calibration": calibration(ours, results),
         },
     }
-    ARTIFACT.parent.mkdir(exist_ok=True)
+    if ARTIFACT.exists():  # written by ml.backtest_players
+        previous = json.loads(ARTIFACT.read_text(encoding="utf-8"))["evaluation"].get("players")
+        if previous:
+            artifact["evaluation"]["players"] = previous
     ARTIFACT.write_text(json.dumps(artifact, separators=(",", ":")), encoding="utf-8")
     print("Wrote", ARTIFACT.relative_to(ROOT))
 

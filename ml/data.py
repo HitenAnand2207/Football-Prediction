@@ -37,24 +37,31 @@ def _parse_date(text: str) -> date:
     return datetime.strptime(text, fmt).date()
 
 
+def parse_csv(text: str) -> list[Match]:
+    matches = []
+    for row in csv.DictReader(text.splitlines()):
+        if not row.get("FTHG") or not row.get("FTAG"):
+            continue  # fixture without a result, or a blank line
+        day = _parse_date(row["Date"])
+        try:
+            odds = tuple(float(row[k]) for k in ("AvgCH", "AvgCD", "AvgCA"))
+        except (KeyError, TypeError, ValueError):
+            odds = None
+        home, away = row["HomeTeam"], row["AwayTeam"]
+        key = f"{day:%Y%m%d}-{home}-{away}".replace(" ", "_").replace("'", "")
+        matches.append(Match(key, day, home, away, int(row["FTHG"]), int(row["FTAG"]),
+                             int(row["HST"]), int(row["AST"]), odds))
+    return matches
+
+
 def load_matches(data_dir: Path = DATA_DIR) -> list[Match]:
-    matches: dict[str, Match] = {}
-    for path in sorted(data_dir.glob("*.csv")):
-        with path.open(encoding="utf-8-sig", newline="") as fh:
-            for row in csv.DictReader(fh):
-                if not row.get("FTHG") or not row.get("FTAG"):
-                    continue  # fixture without a result, or a blank line
-                day = _parse_date(row["Date"])
-                try:
-                    odds = tuple(float(row[k]) for k in ("AvgCH", "AvgCD", "AvgCA"))
-                except (KeyError, TypeError, ValueError):
-                    odds = None
-                home, away = row["HomeTeam"], row["AwayTeam"]
-                key = f"{day:%Y%m%d}-{home}-{away}".replace(" ", "_").replace("'", "")
-                matches[key] = Match(
-                    key, day, home, away, int(row["FTHG"]), int(row["FTAG"]),
-                    int(row["HST"]), int(row["AST"]), odds,
-                )
+    matches = {m.id: m for path in sorted(data_dir.glob("*.csv")) for m in parse_csv(path.read_text(encoding="utf-8-sig"))}
     if not matches:
         raise FileNotFoundError(f"No match CSVs with results found in {data_dir}")
     return sorted(matches.values(), key=lambda m: (m.date, m.id))
+
+
+def match_dict(m: Match) -> dict:
+    """The form stored in artifacts/model.json."""
+    return {"id": m.id, "date": m.date.isoformat(), "season": m.season, "home": m.home, "away": m.away,
+            "hg": m.hg, "ag": m.ag, "hst": m.hst, "ast": m.ast}
