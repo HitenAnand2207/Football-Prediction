@@ -1,220 +1,83 @@
-# ⚽ Football Match Prediction Pro
+# Football match prediction
 
-A comprehensive machine learning-based web application to predict football match outcomes using advanced statistics, team form, head-to-head history, and AI-powered analytics.
+Pick two Premier League teams and see the probability of every scoreline. Then try to out-predict
+the model on real matches.
 
-## 🚀 Features
+**React + TypeScript, FastAPI, Postgres, and a Dixon-Coles goals model written in NumPy.**
 
-### 🎯 Match Prediction
-- **AI-Powered Predictions** using XGBoost classifier
-- **Confidence Scores** with probability breakdown for all outcomes
-- **Predicted Score** with expected goals (xG) analysis
-- **Betting Odds** calculator (decimal format)
-- **Tactical Edge Analysis** with momentum, attack, defense, shots, and discipline gaps
-- **Interactive Visualizations** with confidence bars, edge charts, and radar-style team fingerprints
+## How good is it?
 
-### 📊 Advanced Analytics
-- **Team Statistics Dashboard** with comprehensive metrics:
-  - Win/Draw/Loss ratios
-  - Goals scored and conceded
-  - Goal difference tracking
-  - Recent form (last 5 matches)
-  - Win rate percentages
-- **Head-to-Head History** between teams
-- **League Standings** with full table and visualizations
-- **Performance Charts** including:
-  - Win/Draw/Loss pie charts
-  - Goals analysis bar charts
-  - Points distribution charts
-  - Goals scored vs conceded scatter plots
+Tested on 195 matches from December 2024 to May 2025. Each match was predicted using only earlier results.
 
-### 📺 Live Features
-- **Today's Fixtures** with real-time predictions
-- **Web Scraping** for live match data
-- **Confidence Indicators** for each prediction
+| Forecaster | Right result | Log loss | Ranked probability score |
+|---|---|---|---|
+| **This model** | **55.4%** | **0.970** | **0.204** |
+| Bookmaker closing odds | 59.0% | 0.952 | 0.197 |
+| Previous XGBoost version | 47.7% | 1.041 | 0.227 |
+| Always the average result | 41.0% | 1.076 | 0.240 |
 
-### 🔍 Model Insights
-- **Feature Importance** analysis
-- **Model Evaluation Metrics**:
-  - Accuracy scores
-  - Precision and recall by outcome
-  - Confusion matrix
-  - Classification reports
+Lower is better for the last two columns. With 195 matches, accuracy is uncertain by about 7 points
+either way.
 
-## 🛠️ Tech Stack
+### Why the first version was replaced
 
-**Languages & Frameworks:**
-- Python 3.x
-- Streamlit (Web UI)
+Version 1 reported 71% accuracy. That number was wrong: the model was being scored on matches it had
+trained on. Cross-validated accuracy was 39.8%, below always guessing a home win (40.8%).
+Thirty-five features and 350 trees are too many for 380 matches.
 
-**Machine Learning:**
-- XGBoost classifier
-- Scikit-learn
-- Pandas & NumPy
+Version 2 has about 40 parameters, shrinks them towards an average team, and is only ever tested
+forward in time. The old code is in `legacy/`, and its predictions are kept for comparison.
 
-**Visualization:**
-- Plotly (interactive charts)
-- Matplotlib
-- Seaborn
+## How the model works
 
-**Web Scraping:**
-- BeautifulSoup4
-- Requests
+1. Every team gets an attack and a defence rating, fitted with penalised Poisson regression.
+2. The target blends goals with shots on target, because one scoreline says little about how well a team played.
+3. Recent matches count for more.
+4. The two expected-goals figures give a probability for every score, with the Dixon-Coles correction for low scores.
+5. Win, draw, over 2.5 goals and both-teams-score are all sums over that one grid, so they never contradict each other.
 
-**Tools:**
-- VS Code
-- Git & GitHub
-- Joblib (model persistence)
+It doesn't know about injuries, line-ups or transfers.
 
-## 📊 Input Parameters
+## Accounts
 
-The model uses these features for predictions:
-- **Team Encoding** (Home & Away teams)
-- **Goal Difference** (historical average)
-- **Team Form** (recent 3-match rolling average)
-- **Historical Performance** metrics
+- Passwords are hashed with bcrypt. Sessions live on the server and the database stores only a hash of each token.
+- Cookies are HttpOnly, SameSite and, in production, Secure. Posts from other sites are rejected.
+- Repeated sign-in attempts are rate limited.
+- No email is collected, so a lost password can't be reset.
+- Everything except saving picks works without an account.
 
-## 🧠 Model Details
+## Run it
 
-- **Algorithm:** XGBoost Multi-class Classifier
-- **Classes:** Home Win, Draw, Away Win
-- **Features:** Historical pre-match form, shot volume, shot accuracy, corners, cards, clean sheets, BTTS, and momentum-gap signals
-- **Evaluation:** mlogloss metric
-- **Output:** Probability distribution across all outcomes
-
-## 🖥️ How to Run Locally
-
-```bash
-# Clone the repository
-git clone https://github.com/HitenAnand2207/Football-Prediction.git
-cd Football-Prediction
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Train the model (first time setup)
-python main.py
-
-# Run the Streamlit web app
-streamlit run app.py
-
-# Or run CLI predictions
-python predict.py
-
-# View league standings
-python league_standings.py
-```
-
-## 📁 Project Structure
+You need Python 3.13 and Node 24.
 
 ```
-Football-prediction/
-├── app.py                  # Streamlit web application
-├── main.py                 # Model training script with evaluation
-├── predict.py              # CLI prediction tool with detailed output
-├── league_standings.py     # League table generator
-├── requirements.txt        # Python dependencies
-├── data/
-│   └── matches.csv        # Historical match data
-├── model/
-│   ├── predictor.py       # Prediction functions & team stats
-│   ├── match_predictor.pkl    # Trained model (generated)
-│   └── label_encoder.pkl      # Label encoder (generated)
-├── scraper/
-│   ├── live_scrapper.py   # Live fixtures scraper
-│   └── player_scraper.py  # Player data scraper
-└── utils/
-    ├── features.py        # Feature engineering
-    └── analytics.py       # Advanced analytics & metrics
+pip install -r requirements-dev.txt
+cd frontend
+npm ci
+npm run build
+cd ..
+uvicorn backend.main:app
 ```
 
-## 🎮 Usage
+Open http://localhost:8000. For frontend work, also run `npm run dev` in `frontend/`.
 
-### Web Application
-After running `streamlit run app.py`, navigate through the tabs:
+| Command | What it does |
+|---|---|
+| `pytest` | Run the tests |
+| `python -m ml.train` | Backtest, refit and write `artifacts/model.json` |
+| `python -m ml.fetch 2526` | Download another season |
 
-1. **🎯 Match Predictor**
-   - Select home and away teams
-   - Get AI prediction with confidence scores
-   - View betting odds and predicted score
-   - See head-to-head history
-   - Compare team statistics
+To put it online for free, follow [docs/DEPLOY.md](docs/DEPLOY.md).
 
-2. **📊 Team Analytics**
-   - Select any team for detailed analysis
-   - View performance metrics
-   - See win/draw/loss distribution
-   - Check recent form and goals analysis
+## Layout
 
-3. **📺 Live Fixtures**
-   - View today's scheduled matches
-   - Get instant predictions for all fixtures
-   - See confidence levels for each match
-
-4. **🏆 League Table**
-   - Full standings with all statistics
-   - Interactive visualizations
-   - Top scorers and best defense
-   - Goals analysis charts
-
-### Command Line Tools
-
-**Predict a specific match:**
-```python
-# Edit predict.py to change teams
-python predict.py
+```
+ml/          data loading, model, backtest
+backend/     API, accounts, database
+frontend/    React app
+artifacts/   the fitted model, as JSON
+tests/       API, auth and data-leakage tests
+legacy/      version 1, a Streamlit app (kept for reference, not maintained)
 ```
 
-**Train/retrain the model:**
-```python
-python main.py
-```
-
-**View league standings:**
-```python
-python league_standings.py
-```
-
-## 🆕 New Features Added
-
-✨ **Prediction Confidence** - See probability percentages for all outcomes  
-📈 **Head-to-Head Stats** - Historical matchup data between teams  
-📊 **Team Analytics Dashboard** - Comprehensive statistics for every team  
-💰 **Betting Odds Calculator** - Convert predictions to betting odds  
-⚽ **Score Prediction** - Most likely score with xG (expected goals)  
-🏆 **League Table** - Full standings with visualizations  
-📉 **Model Evaluation** - Detailed performance metrics  
-🎨 **Interactive Charts** - Beautiful Plotly visualizations  
-🔍 **Feature Importance** - Understand what drives predictions  
-📺 **Live Fixtures** - Real-time match predictions  
-
-## 🎯 Model Performance
-
-The model is evaluated using:
-- **Accuracy Score** - Overall prediction accuracy
-- **Precision & Recall** - Per-class performance metrics
-- **Confusion Matrix** - Detailed prediction analysis
-- **Feature Importance** - Impact of each feature
-
-Run `python main.py` to see detailed performance metrics during training.
-
-## 🔮 Future Enhancements
-
-- [ ] Real-time match updates
-- [ ] Player-level statistics integration
-- [ ] Weather and venue factors
-- [ ] Injury and suspension tracking
-- [ ] Multiple model ensemble predictions
-- [ ] Historical prediction tracking
-- [ ] API endpoints for external integrations
-- [ ] Mobile-responsive design improvements
-- [ ] Post-match prediction tracking and calibration charts
-- [ ] Venue-aware home/away strength modeling
-
-## 🤝 Contributing
-
-Contributions are welcome! Feel free to:
-1. Fork the repository
-2. Create a feature branch
-3. Commit your changes
-4. Push to the branch
-5. Open a Pull Request
+Match data comes from [football-data.co.uk](https://www.football-data.co.uk). For learning, not betting advice.
