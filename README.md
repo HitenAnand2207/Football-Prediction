@@ -3,6 +3,8 @@
 Free, open-source Premier League predictions: the chance of every scoreline, and which players are
 likeliest to score, assist or be booked. No account, no ads, no tracking.
 
+**[Open the live site](https://football-prediction-71oe.onrender.com)** (free hosting, so the first visit can take a minute to wake up)
+
 [![CI](https://github.com/HitenAnand2207/Football-Prediction/actions/workflows/ci.yml/badge.svg)](https://github.com/HitenAnand2207/Football-Prediction/actions/workflows/ci.yml)
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/HitenAnand2207/Football-Prediction)
 
