@@ -5,7 +5,6 @@
 One-off: the output is committed, so normal training does not need these packages.
 """
 import json
-import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -13,12 +12,10 @@ import pandas as pd
 from sklearn.calibration import CalibratedClassifierCV
 from xgboost import XGBClassifier
 
+from ml.data import load_matches
+from ml.legacy_features import create_features, get_feature_columns
+
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "legacy"))
-from utils.features import create_features, get_feature_columns  # noqa: E402
-
-from ml.data import load_matches  # noqa: E402
-
 WARMUP = 80
 
 
@@ -36,7 +33,7 @@ def predict(df, day):
     """Train on everything before `day`, then predict that day's matches."""
     X, y = df[get_feature_columns()], df["FTR"].map({"H": 0, "D": 1, "A": 2})
     past, today = df["Date"] < day, df["Date"] == day
-    # Same settings as legacy/model/predictor.py
+    # Same settings as version 1
     base = XGBClassifier(objective="multi:softprob", n_estimators=350, learning_rate=0.04, max_depth=4,
                          subsample=0.9, colsample_bytree=0.9, reg_lambda=1.2, min_child_weight=2,
                          random_state=42, n_jobs=1)

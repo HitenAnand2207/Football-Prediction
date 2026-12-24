@@ -29,7 +29,7 @@ trained on. Cross-validated accuracy was 39.8%, below always guessing a home win
 Thirty-five features and 350 trees were too many for its 380 matches.
 
 Version 2 has two ratings per team, shrinks them towards an average team, and is only ever tested
-forward in time. The old code is in `legacy/`, and its predictions are kept for comparison.
+forward in time. The old app is in the Git history, and `ml/legacy_benchmark.py` reproduces its score.
 
 ## How the model works
 
@@ -80,7 +80,6 @@ backend/     API, accounts, database
 frontend/    React app
 artifacts/   the fitted model, as JSON
 tests/       API, auth and data-leakage tests
-legacy/      version 1, a Streamlit app (kept for reference, not maintained)
 ```
 
 Match data comes from [football-data.co.uk](https://www.football-data.co.uk). For learning, not betting advice.
