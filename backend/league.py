@@ -21,11 +21,11 @@ def _letter(match: dict, team: str) -> str:
 
 
 class League:
-    def __init__(self, path: Path = ARTIFACT):
-        data = json.loads(path.read_text(encoding="utf-8"))
-        self.model, self.backtest, self.evaluation = data["model"], data["backtest"], data["evaluation"]
-        self.params = data["params"]
-        self.all_matches = data["matches"]
+    def __init__(self, matches: list[dict] | None = None, model: dict | None = None):
+        data = json.loads(ARTIFACT.read_text(encoding="utf-8"))
+        self.backtest, self.evaluation, self.params = data["backtest"], data["evaluation"], data["params"]
+        self.model = model or data["model"]
+        self.all_matches = matches or data["matches"]
         self.season = self.all_matches[-1]["season"]
         self.matches = [m for m in self.all_matches if m["season"] == self.season]
         self.by_id = {m["id"]: m for m in self.all_matches}
