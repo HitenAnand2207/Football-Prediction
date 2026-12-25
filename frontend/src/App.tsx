@@ -1,9 +1,11 @@
 import { useEffect, useState, type MouseEvent } from "react";
 import { day, useApi, type Fixture, type Meta } from "./api";
+import { transition } from "./motion";
 import { Accuracy } from "./pages/Accuracy";
 import { Challenge } from "./pages/Challenge";
 import { Predict } from "./pages/Predict";
 import { Table } from "./pages/Table";
+import { Loading } from "./shared";
 
 const PAGES = [
   { path: "/", label: "Predict" },
@@ -27,8 +29,8 @@ export function App() {
     if (event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
     history.pushState(null, "", event.currentTarget.href);
-    setPath(location.pathname);
-    scrollTo(0, 0);
+    document.documentElement.classList.add("lit"); // the floodlights come on once per visit
+    transition(() => { setPath(location.pathname); scrollTo(0, 0); });
   };
 
   return (
@@ -50,7 +52,7 @@ export function App() {
         {path === "/challenge" ? <Challenge />
           : path === "/table" ? <Table meta={meta} />
           : path === "/accuracy" ? <Accuracy />
-          : path === "/" ? meta && (fixtures.data || fixtures.error) && <Predict meta={meta} fixtures={fixtures.data ?? []} />
+          : path === "/" ? meta && (fixtures.data || fixtures.error) ? <Predict meta={meta} fixtures={fixtures.data ?? []} /> : !error && <Loading />
           : <section className="page"><h1>There's no page here</h1><p><a href="/" onClick={go}>Go to match predictions</a></p></section>}
       </main>
 

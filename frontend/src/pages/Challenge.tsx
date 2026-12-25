@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, day, type ChallengeMatch, type Reveal, type Tally } from "../api";
-import { Form, OutcomeBar } from "../shared";
+import { transition } from "../motion";
+import { Form, Loading, OutcomeBar } from "../shared";
 import { Shirt } from "../Shirt";
 
 const KEY = "challenge-score";
@@ -24,8 +25,8 @@ export function Challenge() {
   const next = useCallback(async () => {
     setError("");
     try {
-      setMatch(await api<ChallengeMatch>("/challenge"));
-      setReveal(null);
+      const match = await api<ChallengeMatch>("/challenge");
+      transition(() => { setMatch(match); setReveal(null); });
     } catch (e) { setError((e as Error).message); }
   }, []);
 
@@ -57,12 +58,13 @@ export function Challenge() {
         <h1>Beat the model</h1>
         <p className="lede">Here's a real Premier League match. Like the model, you only get results from before kick-off. Who won?</p>
         {error && <p className="notice" role="alert">{error}</p>}
+        {!match && !error && <Loading />}
         {match && (
           <div className="slip">
             <p className="muted">{day(match.date)}</p>
             <div className="versus">
               <div><Shirt team={match.home} /><h2>{match.home}</h2><Form items={match.form.home} /></div>
-              <p className="final" aria-live="polite">{reveal ? `${reveal.score[0]}–${reveal.score[1]}` : "v"}</p>
+              <p className="final" aria-live="polite"><span key={reveal ? "score" : "v"} className={reveal ? "revealed" : ""}>{reveal ? `${reveal.score[0]}–${reveal.score[1]}` : "v"}</span></p>
               <div><Shirt team={match.away} /><h2>{match.away}</h2><Form items={match.form.away} /></div>
             </div>
             <div className="options">

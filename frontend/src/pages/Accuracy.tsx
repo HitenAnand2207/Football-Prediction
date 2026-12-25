@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { day, percent, useApi, type Evaluation, type Metric } from "../api";
+import { Loading } from "../shared";
 
 function Calibration({ bins }: { bins: Evaluation["calibration"] }) {
   const [active, setActive] = useState<number | null>(null);
@@ -17,7 +18,7 @@ function Calibration({ bins }: { bins: Evaluation["calibration"] }) {
         ))}
         <line className="ideal" x1={x(0)} y1={y(0)} x2={x(1)} y2={y(1)} />
         <text x={x(0.8)} y={y(0.8) + 28} textAnchor="start">Perfect</text>
-        <polyline className="series" points={bins.map((d) => `${x(d.predicted)},${y(d.observed)}`).join(" ")} />
+        <polyline className="series" pathLength={1} points={bins.map((d) => `${x(d.predicted)},${y(d.observed)}`).join(" ")} />
         {bins.map((d, i) => (
           <g key={i} tabIndex={0} aria-label={`Predicted ${percent(d.predicted)}, happened ${percent(d.observed)}`}
             onMouseEnter={() => setActive(i)} onMouseLeave={() => setActive(null)} onFocus={() => setActive(i)} onBlur={() => setActive(null)}>
@@ -46,7 +47,7 @@ const KIND: Record<Metric, string> = { score: "Score", assist: "Assist", booked:
 export function Accuracy() {
   const { data: e, error } = useApi<Evaluation>("/evaluation");
   if (error) return <section className="page"><p className="notice" role="alert">{error}</p></section>;
-  if (!e) return <section className="page" />;
+  if (!e) return <section className="page"><Loading /></section>;
   const ours = e.rows.find((r) => r.kind === "model")!;
   const market = e.rows.find((r) => r.kind === "market");
   const margin = 1.96 * Math.sqrt((ours.accuracy * (1 - ours.accuracy)) / e.matches);

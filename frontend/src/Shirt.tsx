@@ -29,11 +29,13 @@ const KITS: Record<string, Kit> = {
 
 const OUTLINE = "M13 3 4 8 1 17l7 2 1-4v19h22V15l1 4 7-2-3-9-9-5c-2 4-12 4-14 0Z";
 
-export function Shirt({ team, className = "" }: { team: string; className?: string }) {
+/** `glides` lets the shirt travel across the page when its team changes side. Use it once per team on a page. */
+export function Shirt({ team, glides }: { team: string; glides?: boolean }) {
   const clip = useId();
   const kit = KITS[team] ?? { body: "#6d7f75", trim: WHITE };
   return (
-    <svg className={`shirt ${className}`} viewBox="0 0 40 37" aria-hidden="true">
+    <svg className="shirt" viewBox="0 0 40 37" aria-hidden="true"
+      style={glides ? { viewTransitionName: `shirt-${team.replace(/\W/g, "")}` } : undefined}>
       <clipPath id={clip}><path d={OUTLINE} /></clipPath>
       <g clipPath={`url(#${clip})`}>
         <path fill={kit.body} d="M0 0h40v37H0z" />

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { day, percent, useApi, type Fixture, type Meta, type Prediction } from "../api";
+import { day, percent, useApi, type Fixture, type Meta, type Metric, type Prediction } from "../api";
 import { Headlines } from "../Headlines";
 import { Lineups } from "../Lineups";
+import { transition } from "../motion";
 import { Shirt } from "../Shirt";
 import { Form, OutcomeBar } from "../shared";
 
@@ -13,7 +14,9 @@ function initialTeams(teams: string[], fixtures: Fixture[]): [string, string] {
 }
 
 function ScoreGrid({ p }: { p: Prediction }) {
-  const [active, setActive] = useState<[number, number] | null>(null);
+  // Kept with its match, so the choice clears when the match changes while the cells stay and shift colour.
+  const [chosen, setChosen] = useState<{ p: Prediction; cell: [number, number] } | null>(null);
+  const active = chosen?.p === p ? chosen.cell : null;
   const top = p.top_scores[0];
   const [h, a] = active ?? [top.home, top.away];
   const max = Math.max(...p.grid.flat());
@@ -25,7 +28,7 @@ function ScoreGrid({ p }: { p: Prediction }) {
         <strong>{p.home} {h}–{a} {p.away}</strong>
         <span>{percent(p.grid[h][a], 1)}{active ? "" : ", the likeliest score"}</span>
       </p>
-      <table className="grid" onMouseLeave={() => setActive(null)}>
+      <table className="grid" onMouseLeave={() => setChosen(null)}>
         <caption className="sr">Probability of each score. Rows are {p.home} goals, columns are {p.away} goals.</caption>
         <thead>
           <tr><td /><th colSpan={6} scope="colgroup" className="axis">{p.away} goals</th></tr>
@@ -39,9 +42,9 @@ function ScoreGrid({ p }: { p: Prediction }) {
                 const strength = value / max;
                 const side = i > j ? 0 : i === j ? 1 : 2;
                 return (
-                  <td key={j} onMouseEnter={() => setActive([i, j])} onClick={() => setActive([i, j])}
+                  <td key={j} onMouseEnter={() => setChosen({ p, cell: [i, j] })} onClick={() => setChosen({ p, cell: [i, j] })}
                     className={`cell o${side} ${strength > 0.85 ? "strong" : ""} ${i === top.home && j === top.away ? "top" : ""} ${active && i === h && j === a ? "active" : ""}`}
-                    style={{ "--s": `${Math.round(6 + strength * 94)}%` } as React.CSSProperties}>
+                    style={{ "--s": `${Math.round(6 + strength * 94)}%`, "--from-top": Math.abs(i - top.home) + Math.abs(j - top.away) } as React.CSSProperties}>
                     {value >= 0.005 ? Math.round(value * 100) : <span className="muted">{"<1"}</span>}
                   </td>
                 );
@@ -73,6 +76,7 @@ function FixtureStrip({ fixtures, home, away, onPick }: {
 }
 
 export function Predict({ meta, fixtures }: { meta: Meta; fixtures: Fixture[] }) {
+  const [metric, setMetric] = useState<Metric>("score");
   const [[home, away], setTeams] = useState(() => initialTeams(meta.teams, fixtures));
   const query = `?home=${encodeURIComponent(home)}&away=${encodeURIComponent(away)}`;
   const { data: p, error } = useApi<Prediction>(`/predict${query}`);
@@ -80,11 +84,11 @@ export function Predict({ meta, fixtures }: { meta: Meta; fixtures: Fixture[] })
   useEffect(() => { history.replaceState(null, "", `/${query}`); }, [query]);
 
   // Choosing the team already on the other side swaps them.
-  const choose = (side: 0 | 1, team: string) => setTeams(([h, a]) =>
-    side === 0 ? [team, team === a ? h : a] : [team === h ? a : h, team]);
+  const choose = (side: 0 | 1, team: string) => transition(() => setTeams(([h, a]) =>
+    side === 0 ? [team, team === a ? h : a] : [team === h ? a : h, team]));
 
   const select = (side: 0 | 1, label: string, value: string) => (
-    <label><Shirt team={value} />{label}
+    <label><Shirt team={value} glides />{label}
       <select value={value} onChange={(e) => choose(side, e.target.value)}>
         {meta.teams.map((t) => <option key={t}>{t}</option>)}
       </select>
@@ -94,24 +98,24 @@ export function Predict({ meta, fixtures }: { meta: Meta; fixtures: Fixture[] })
   return (
     <>
       <section className="field">
-        {fixtures.length > 0 && <FixtureStrip fixtures={fixtures} home={home} away={away} onPick={(h, a) => setTeams([h, a])} />}
+        {fixtures.length > 0 && <FixtureStrip fixtures={fixtures} home={home} away={away} onPick={(h, a) => transition(() => setTeams([h, a]))} />}
         <div className="field-inner">
           <div className="pitch">
             <h1>Every score, every player, before kick-off.</h1>
             <p>Choose a match. You get the chance of each scoreline, and who's likeliest to score, set one up or get booked.</p>
             <div className="teams">
               {select(0, "Home team", home)}
-              <button className="swap" onClick={() => setTeams([away, home])}>Swap sides</button>
+              <button className="swap" onClick={() => transition(() => setTeams([away, home]))}>Swap sides</button>
               {select(1, "Away team", away)}
             </div>
             {p && <OutcomeBar probabilities={p.probabilities} home={p.home} away={p.away} odds />}
             {error && <p className="notice" role="alert">{error}</p>}
           </div>
-          {p ? <ScoreGrid key={`${p.home}-${p.away}`} p={p} /> : <div className="coupon placeholder" />}
+          {p ? <ScoreGrid p={p} /> : <div className="coupon placeholder" />}
         </div>
       </section>
 
-      {p && <Lineups key={`${p.home}-${p.away}`} p={p} />}
+      {p && <Lineups key={`${p.home}-${p.away}`} p={p} metric={metric} onMetric={setMetric} />}
       {p && <Headlines home={p.home} away={p.away} />}
 
       {p && (

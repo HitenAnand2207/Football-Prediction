@@ -1,4 +1,5 @@
 import { fairOdds, percent, type FormItem, type Triple } from "./api";
+import { useTween } from "./motion";
 
 const WORD = { W: "Won", D: "Drew", L: "Lost" };
 
@@ -14,13 +15,18 @@ export function Form({ items }: { items: FormItem[] }) {
   );
 }
 
+/** Stays hidden for a moment, so quick loads never flash it. */
+export const Loading = () => <p className="loading" role="status">Loading</p>;
+
+const Chance = ({ value }: { value: number }) => <>{percent(useTween(value))}</>;
+
 export function OutcomeBar({ probabilities, home, away, odds }: { probabilities: Triple; home: string; away: string; odds?: boolean }) {
   const names = [`${home} win`, "Draw", `${away} win`];
   return (
     <div className="outcome">
       <dl>
         {names.map((name, i) => (
-          <div key={i} className={`o${i}`}><dt>{name}</dt><dd>{percent(probabilities[i])}</dd>{odds && <dd className="odds">Fair odds {fairOdds(probabilities[i])}</dd>}</div>
+          <div key={i} className={`o${i}`}><dt>{name}</dt><dd><Chance value={probabilities[i]} /></dd>{odds && <dd className="odds">Fair odds {fairOdds(probabilities[i])}</dd>}</div>
         ))}
       </dl>
       <div className="outcome-bar" aria-hidden="true">

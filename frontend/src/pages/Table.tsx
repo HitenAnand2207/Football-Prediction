@@ -1,5 +1,6 @@
 import { useApi, type Meta, type TableRow } from "../api";
 import { Shirt } from "../Shirt";
+import { Loading } from "../shared";
 
 function Strength({ value, max }: { value: number; max: number }) {
   const width = `${(Math.abs(value) / max) * 50}%`;
@@ -20,6 +21,7 @@ export function Table({ meta }: { meta?: Meta }) {
       <h1>Table and team strength {meta?.season}</h1>
       <p className="lede">Points say what happened. Strength is the model's view of how well a team is playing now: attack is goals scored compared with an average side, defence is goals prevented. Recent matches and shots on target count for more.</p>
       {error && <p className="notice" role="alert">{error}</p>}
+      {!rows && !error && <Loading />}
       {rows && (
         <div className="scroll" tabIndex={0} role="region" aria-label="League table">
           <table className="data league">
