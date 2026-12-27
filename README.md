@@ -74,6 +74,7 @@ Anyone can call it, from any site. Interactive docs are at `/docs`.
 |---|---|
 | `/api/fixtures` | The next ten matches with chances |
 | `/api/live` | Scores and scorers for matches on now or just finished |
+| `/api/lineup?home=Arsenal&away=Chelsea` | The real line-ups, once a match has started |
 | `/api/team?team=Arsenal` | A club's last five and next five matches |
 | `/api/predict?home=Arsenal&away=Chelsea` | Scorelines, players, form and past meetings |
 | `/api/table` | League table and team ratings |

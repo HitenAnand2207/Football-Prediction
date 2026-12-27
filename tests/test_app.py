@@ -141,6 +141,32 @@ def test_live_scores_are_fetched_once_a_minute_and_only_during_matches(client, m
     assert client.get("/api/team", params={"team": "Nobody"}).status_code == 404
 
 
+def squad_week(starters=11, matches=1):
+    """Fourteen players a side: the first `starters` started, number 12 came on, and number 1 went off early."""
+    players = [{"id": side * 100 + n, "name": f"P{n}", "team": team, "pos": 1 if n == 1 else 3}
+               for side, team in enumerate(("Arsenal", "Chelsea")) for n in range(1, 15)]
+    blank = dict.fromkeys(("goals_scored", "assists", "own_goals", "yellow_cards", "red_cards"), 0)
+    week = {"elements": [{"id": p["id"], "explain": [{}] * matches, "stats": {
+        **blank, "starts": int(n <= starters), "minutes": 40 if n == 1 else 60 if n <= starters else 20 if n == 12 else 0}}
+        for p in players for n in [p["id"] % 100]]}
+    return week, players
+
+
+def test_real_lineup_has_starters_and_substitutes():
+    week, players = squad_week()
+    home, away = fpl.lineup(week, "Arsenal", "Chelsea", players)
+    assert [sum(p["started"] for p in side) for side in (home, away)] == [11, 11]
+    assert [p["name"] for p in home if not p["started"]] == ["P12"]
+    assert [p["name"] for p in home if p["off"]] == ["P1"]
+
+
+def test_real_lineup_is_withheld_until_it_is_certain(client, monkeypatch):
+    assert fpl.lineup(squad_week(starters=10)[0], "Arsenal", "Chelsea", squad_week()[1]) is None
+    assert fpl.lineup(squad_week(matches=2)[0], "Arsenal", "Chelsea", squad_week()[1]) is None
+    monkeypatch.setattr(main.live, "fixtures", fpl.matches([fixture(-60, started=False)], CLUBS, PEOPLE))
+    assert client.get("/api/lineup", params={"home": "Arsenal", "away": "Chelsea"}).json() is None
+
+
 def test_season_code():
     from datetime import date
     assert (season_code(date(2026, 12, 24)), season_code(date(2027, 5, 1))) == ("2627", "2627")

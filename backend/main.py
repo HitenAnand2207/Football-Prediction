@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import random
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query, Request
@@ -82,8 +82,15 @@ def fixtures():
 def live_scores():
     """Matches being played now, and those that kicked off in the last 12 hours."""
     live.refresh_scores()
-    since = (datetime.now(timezone.utc) - timedelta(hours=12)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    return [f for f in live.fixtures if f["state"] != "upcoming" and f["kickoff"] > since]
+    return live.recent_matches()
+
+
+@app.get("/api/lineup")
+def real_lineup(home: str = Query(max_length=40), away: str = Query(max_length=40)):
+    """Who started and came on, home side first. Null before kick-off and once a match is 12 hours old."""
+    known_team(home), known_team(away)
+    live.refresh_scores()
+    return live.lineup(home, away)
 
 
 @app.get("/api/team")

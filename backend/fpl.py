@@ -50,6 +50,26 @@ def matches(fixtures: list[dict], clubs: dict[int, str], names: dict[int, str]) 
     return sorted(found, key=lambda m: (m["kickoff"], m["id"]))
 
 
+def lineup(week: dict, home: str, away: str, players: list[dict]) -> list[list[dict]] | None:
+    """Who really started and came on for each side, or None until both elevens are known.
+
+    A club with two matches in the gameweek has its numbers added together, so it is left out.
+    """
+    stats = {e["id"]: e["stats"] for e in week["elements"] if len(e["explain"]) == 1}
+    sides = [[{"id": p["id"], "name": p["name"], "line": p["pos"], "started": s["starts"] > 0, "minutes": s["minutes"],
+               "goals": s["goals_scored"], "assists": s["assists"], "own_goals": s["own_goals"],
+               "yellows": s["yellow_cards"], "reds": s["red_cards"]}
+              for p in players if p["team"] == team and (s := stats.get(p["id"])) and (s["starts"] or s["minutes"])]
+             for team in (home, away)]
+    if any(sum(p["started"] for p in side) != 11 for side in sides):
+        return None
+    clock = max(p["minutes"] for side in sides for p in side)
+    for side in sides:
+        for p in side:
+            p["off"] = p["started"] and p["minutes"] < clock
+    return sides
+
+
 def merge(known: list[dict], fresh: list[dict]) -> list[dict]:
     """Update matches by id. The source's caches lag by minutes, so a copy from earlier in a match is ignored."""
     def progress(m: dict) -> tuple[int, int]:

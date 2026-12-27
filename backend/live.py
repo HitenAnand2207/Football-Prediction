@@ -41,6 +41,8 @@ class Live:
         self._names: tuple[dict, dict] | None = None  # club and player names by id, for reading live scores
         self._scores_due = 0.0
         self._scores_lock = threading.Lock()
+        self._lineups: dict[int, tuple[float, dict]] = {}  # gameweek -> when it was loaded, and its player data
+        self._lineups_lock = threading.Lock()
 
     def refresh_soon(self) -> None:
         """Called on requests. Starts at most one background refresh, only when something is due."""
@@ -85,6 +87,27 @@ class Live:
             except Exception as error:  # keep showing the last known score
                 log.warning("Could not refresh scores: %s", error)
             self._scores_due = time.monotonic() + SCORES_EVERY
+
+    def lineup(self, home: str, away: str) -> list[list[dict]] | None:
+        """The real line-ups for a match that has started. Waits for new data, at most once a minute."""
+        match = next((f for f in self.recent_matches() if (f["home"], f["away"]) == (home, away)), None)
+        if not match:
+            return None
+        week = match["week"]
+        with self._lineups_lock:
+            loaded, data = self._lineups.get(week, (None, {"elements": []}))
+            if loaded is None or time.monotonic() - loaded >= SCORES_EVERY:
+                try:
+                    data = json.loads(get(f"{fpl.BASE}/event/{week}/live/"))
+                except Exception as error:  # keep showing the last known line-ups
+                    log.warning("Could not refresh line-ups: %s", error)
+                self._lineups = {week: (time.monotonic(), data)}
+        return fpl.lineup(data, home, away, self.players)
+
+    def recent_matches(self) -> list[dict]:
+        """Matches being played now, and those that kicked off in the last 12 hours."""
+        since = (datetime.now(timezone.utc) - timedelta(hours=12)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        return [f for f in self.fixtures if f["state"] != "upcoming" and f["kickoff"] > since]
 
     def load_players(self) -> None:
         bootstrap = json.loads(get(f"{fpl.BASE}/bootstrap-static/"))
