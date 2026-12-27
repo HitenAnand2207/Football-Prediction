@@ -45,6 +45,7 @@ export function App() {
             <a key={p.path} href={p.path} onClick={go} aria-current={path === p.path ? "page" : undefined}>{p.label}</a>
           ))}
         </nav>
+        <p className="league-name"><strong>Premier League</strong><small>More leagues coming soon</small></p>
       </header>
 
       <main>

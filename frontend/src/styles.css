@@ -55,6 +55,8 @@ nav a { position: relative; padding: 0.4rem 0 calc(0.4rem + 3px); white-space: n
 nav a::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; }
 nav a:hover::after { background: #ffffff4d; }
 nav a[aria-current]::after { background: var(--flood); view-transition-name: menu-marker; }
+.league-name { display: grid; text-align: right; line-height: 1.25; }
+.league-name small { color: var(--soft); font-size: 0.85rem; }
 /* Skewed controls: the slant of a broadcast score graphic */
 .swap, .primary, .tabs { transform: skewX(-9deg); }
 

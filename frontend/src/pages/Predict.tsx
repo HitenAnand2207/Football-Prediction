@@ -101,7 +101,7 @@ export function Predict({ meta, fixtures }: { meta: Meta; fixtures: Fixture[] })
         {fixtures.length > 0 && <FixtureStrip fixtures={fixtures} home={home} away={away} onPick={(h, a) => transition(() => setTeams([h, a]))} />}
         <div className="field-inner">
           <div className="pitch">
-            <h1>Every score, every player, before kick-off.</h1>
+            <h1>Every Premier League score, before kick-off.</h1>
             <p>Choose a match. You get the chance of each scoreline, and who's likeliest to score, set one up or get booked.</p>
             <div className="teams">
               {select(0, "Home team", home)}
