@@ -126,7 +126,7 @@ export function Predict({ meta, fixtures, matches }: { meta: Meta; fixtures: Fix
         </div>
       </section>
 
-      {p && <Lineups key={`${p.home}-${p.away}`} p={p} metric={metric} onMetric={setMetric} />}
+      {p && <Lineups key={`${p.home}-${p.away}`} p={p} started={started} metric={metric} onMetric={setMetric} />}
       {p && <Headlines home={p.home} away={p.away} />}
 
       {p && (

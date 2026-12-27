@@ -9,6 +9,10 @@ export type Match = {
   id: number; kickoff: string; home: string; away: string; state: "live" | "finished";
   minute: number; score: [number, number]; scorers: [Scorer[], Scorer[]];
 };
+export type LineupPlayer = {
+  id: number; name: string; line: 1 | 2 | 3 | 4; started: boolean; off: boolean; minutes: number;
+  goals: number; assists: number; own_goals: number; yellows: number; reds: number;
+};
 export type TeamMatches = { played: Match[]; next: Fixture[] };
 export type Metric = "score" | "assist" | "booked";
 export type Player = {

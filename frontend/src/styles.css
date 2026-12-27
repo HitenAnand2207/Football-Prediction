@@ -140,8 +140,8 @@ i.o0 { background: var(--o0); } i.o1 { background: var(--o1); } i.o2 { backgroun
 .lineups header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1rem 2rem; }
 .lineups h2, .news h2 { font-size: clamp(2.1rem, 4.2vw, 3.2rem); }
 .lineups header p { margin-top: 0.5rem; color: var(--soft); }
-.tabs { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); margin-inline: 0.5rem; background: var(--panel); }
-.tabs::before { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(100% / 3); background: var(--flood); translate: calc(var(--tab) * 100%); transition: translate 0.35s var(--ease); }
+.tabs { position: relative; display: grid; grid-template-columns: repeat(var(--tabs), 1fr); justify-self: start; margin-inline: 0.5rem; background: var(--panel); }
+.tabs::before { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(100% / var(--tabs)); background: var(--flood); translate: calc(var(--tab) * 100%); transition: translate 0.35s var(--ease); }
 .tabs button { position: relative; padding: 0.6rem 1.2rem; border: 0; background: none; font-weight: 700; white-space: nowrap; }
 .tabs button:hover { background: #ffffff14; }
 .tabs button[aria-pressed="true"] { background: none; color: var(--night); }
@@ -158,7 +158,22 @@ i.o0 { background: var(--o0); } i.o1 { background: var(--o1); } i.o2 { backgroun
 .spot b { position: relative; isolation: isolate; display: grid; place-items: center; width: var(--box); height: var(--box); font-weight: 800; }
 .spot b::before { content: ""; position: absolute; z-index: -1; inset: 0; border: calc(2.5px / var(--size)) solid #fff; border-radius: 50%; background: #1d5fb8; box-shadow: 0 0.4rem 0.7rem #0007; scale: var(--size); transition: scale 0.45s var(--ease), background-color 0.15s, border-color 0.15s; pointer-events: auto; }
 .spot.s1 b::before { background: #c22b40; }
-.spot span { position: relative; translate: 0 calc((var(--size) - 1) * var(--box) / 2 + 0.2rem); transition: translate 0.45s var(--ease); pointer-events: auto; max-width: 100%; padding: 0 0.4rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #07120dc7; font-size: 0.88rem; font-weight: 650; font-stretch: 88%; }
+.spot > span { position: relative; translate: 0 calc((var(--size) - 1) * var(--box) / 2 + 0.2rem); transition: translate 0.45s var(--ease); pointer-events: auto; max-width: 100%; padding: 0 0.4rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #07120dc7; font-size: 0.88rem; font-weight: 650; font-stretch: 88%; }
+.spot.real b { height: 3.4rem; }
+.spot.real b::before { display: none; }
+.spot.real b .shirt { width: 3.1rem; filter: drop-shadow(0 0.3rem 0.4rem #0007); }
+.spot.real > span { translate: none; }
+.spot.real.gone .shirt { opacity: 0.4; }
+.goals, .card { font-style: normal; }
+.spot .goals, .spot .card { position: absolute; top: 0; }
+.goals { display: grid; place-items: center; border-radius: 50%; background: var(--flood); color: var(--night); }
+.spot .goals { left: 50%; margin-left: 0.9rem; width: 1.5rem; height: 1.5rem; font-size: 0.95rem; }
+.card { border-radius: 2px; background: #ffe45c; }
+.spot .card { right: 50%; margin-right: 1.1rem; width: 0.8rem; height: 1.1rem; }
+.key .card { width: 0.65rem; height: 0.9rem; }
+.card.red { background: #ff3b4e; }
+.lineups .key { margin-top: 0; }
+.waiting { max-width: none; border-color: var(--flood); }
 .spot:hover b::before { border-color: var(--flood); }
 .spot[aria-pressed="true"] { z-index: 1; }
 .spot[aria-pressed="true"] b { color: var(--night); }
@@ -291,7 +306,8 @@ footer > div { display: grid; gap: 0.3rem; }
   .board { --box: 4.1rem; height: 50rem; background: repeating-linear-gradient(var(--grass) 0 10%, var(--grass-dark) 10% 20%); }
   .markings { inset: 0.9rem auto auto calc(100% - 0.9rem); width: calc(50rem - 1.8rem); height: calc(100cqw - 1.8rem); transform: rotate(90deg); transform-origin: 0 0; }
   .spot { --dx: calc((50 - var(--across)) * 0.4cqw); --dy: calc((50 - var(--along)) * 1cqh); left: calc(var(--across) * 1%); top: calc(var(--along) * 1%); width: 4.5rem; }
-  .spot span { padding: 0 0.2rem; font-size: 0.78rem; }
+  .spot > span { padding: 0 0.2rem; font-size: 0.78rem; }
+  .spot.real b .shirt { width: 2.6rem; }
   .league tbody th { position: sticky; left: 0; background: var(--night); }
   .team-name { top: 1.4rem; left: 1.4rem; flex-direction: column; align-items: start; gap: 0.2rem; font-size: 1rem; }
   .team-name.away { top: auto; right: 1.4rem; bottom: 1.4rem; flex-direction: column-reverse; align-items: end; }
