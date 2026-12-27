@@ -1,15 +1,17 @@
 import { useEffect, useState, type MouseEvent } from "react";
-import { day, useApi, type Fixture, type Meta } from "./api";
+import { day, useApi, type Fixture, type Match, type Meta } from "./api";
 import { transition } from "./motion";
 import { Accuracy } from "./pages/Accuracy";
 import { Challenge } from "./pages/Challenge";
+import { MyTeam } from "./pages/MyTeam";
 import { Predict } from "./pages/Predict";
 import { Table } from "./pages/Table";
 import { Loading } from "./shared";
 
 const PAGES = [
   { path: "/", label: "Predict" },
-  { path: "/challenge", label: "Beat the model" },
+  { path: "/my-team", label: "My team" },
+  { path: "/challenge", label: "Challenge" },
   { path: "/table", label: "Table" },
   { path: "/accuracy", label: "Accuracy" },
 ];
@@ -17,7 +19,8 @@ const PAGES = [
 export function App() {
   const [path, setPath] = useState(location.pathname);
   const { data: meta, error } = useApi<Meta>("/meta");
-  const fixtures = useApi<Fixture[]>("/fixtures");
+  const fixtures = useApi<Fixture[]>("/fixtures", 600);
+  const scores = useApi<Match[]>("/live", 60);
 
   useEffect(() => {
     const onPop = () => setPath(location.pathname);
@@ -50,10 +53,11 @@ export function App() {
 
       <main>
         {error && <p className="notice" role="alert">{error}</p>}
-        {path === "/challenge" ? <Challenge />
+        {path === "/my-team" ? meta ? <MyTeam teams={meta.teams} go={go} /> : !error && <Loading />
+          : path === "/challenge" ? <Challenge />
           : path === "/table" ? <Table meta={meta} />
           : path === "/accuracy" ? <Accuracy />
-          : path === "/" ? meta && (fixtures.data || fixtures.error) ? <Predict meta={meta} fixtures={fixtures.data ?? []} /> : !error && <Loading />
+          : path === "/" ? meta && (fixtures.data || fixtures.error) && (scores.data || scores.error) ? <Predict meta={meta} fixtures={fixtures.data ?? []} matches={scores.data ?? []} /> : !error && <Loading />
           : <section className="page"><h1>There's no page here</h1><p><a href="/" onClick={go}>Go to match predictions</a></p></section>}
       </main>
 

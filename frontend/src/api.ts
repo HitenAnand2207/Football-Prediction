@@ -3,7 +3,13 @@ import { useEffect, useState } from "react";
 export type Triple = [number, number, number];
 export type FormItem = { result: "W" | "D" | "L"; opponent: string; venue: "home" | "away"; score: string; date: string };
 export type Meta = { teams: string[]; season: string; through: string; matches: number; players_updated: string };
-export type Fixture = { kickoff: string; home: string; away: string; probabilities: Triple };
+export type Fixture = { id: number; kickoff: string; home: string; away: string; probabilities: Triple };
+export type Scorer = { name: string; goals: number; own: boolean };
+export type Match = {
+  id: number; kickoff: string; home: string; away: string; state: "live" | "finished";
+  minute: number; score: [number, number]; scorers: [Scorer[], Scorer[]];
+};
+export type TeamMatches = { played: Match[]; next: Fixture[] };
 export type Metric = "score" | "assist" | "booked";
 export type Player = {
   id: number; name: string; position: string; line: 1 | 2 | 3 | 4; likely_starter: boolean; expected_minutes: number;
@@ -58,8 +64,8 @@ export async function api<T>(path: string): Promise<T> {
   return data as T;
 }
 
-/** Loads once per path and keeps showing the previous data while the next loads. */
-export function useApi<T>(path: string | null) {
+/** Loads once per path and keeps showing the previous data while the next loads. `every` reloads it, in seconds, while the page is visible. */
+export function useApi<T>(path: string | null, every?: number) {
   const [state, setState] = useState<{ data?: T; error?: string }>({});
   useEffect(() => {
     if (!path) return;
@@ -68,13 +74,21 @@ export function useApi<T>(path: string | null) {
       (data) => current && setState({ data }),
       (error: Error) => current && setState({ error: error.message }),
     );
-    return () => { current = false; };
-  }, [path]);
+    const again = () => { // a failed reload keeps what is already showing
+      if (!document.hidden) api<T>(path).then((data) => current && setState({ data }), () => {});
+    };
+    const timer = every && setInterval(again, every * 1000);
+    if (every) document.addEventListener("visibilitychange", again);
+    return () => { current = false; clearInterval(timer); document.removeEventListener("visibilitychange", again); };
+  }, [path, every]);
   return state;
 }
 
 export const percent = (p: number, digits = 0) => `${(p * 100).toFixed(digits)}%`;
 export const day = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+export const kickoff = (iso: string) =>
+  new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+export const matchPath = (home: string, away: string) => `/?home=${encodeURIComponent(home)}&away=${encodeURIComponent(away)}`;
 /** Decimal odds at which a bet would break even if the chance is right. */
 export const fairOdds = (p: number) => { const o = 1 / p; return o >= 20 ? Math.round(o).toString() : o.toFixed(2); };

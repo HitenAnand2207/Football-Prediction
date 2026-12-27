@@ -1,5 +1,6 @@
-import { fairOdds, percent, type FormItem, type Triple } from "./api";
+import { fairOdds, kickoff, percent, type FormItem, type Match, type Scorer, type Triple } from "./api";
 import { useTween } from "./motion";
+import { Shirt } from "./Shirt";
 
 const WORD = { W: "Won", D: "Drew", L: "Lost" };
 
@@ -32,6 +33,27 @@ export function OutcomeBar({ probabilities, home, away, odds }: { probabilities:
       <div className="outcome-bar" aria-hidden="true">
         {probabilities.map((p, i) => <i key={i} className={`o${i}`} style={{ flexGrow: p }} />)}
       </div>
+    </div>
+  );
+}
+
+export const matchStatus = (m: Match) => (m.state === "live" ? `Live, ${m.minute} min` : "Full time");
+
+const Scorers = ({ items }: { items: Scorer[] }) => (
+  <ul>{items.map((s) => <li key={`${s.name}${s.own}`}>{s.name}{s.goals > 1 && ` (${s.goals})`}{s.own && " (own goal)"}</li>)}</ul>
+);
+
+/** A match that has started: score, minute and scorers. */
+export function Scoreboard({ m }: { m: Match }) {
+  return (
+    <div className="scoreboard">
+      <p className={`status ${m.state}`}><strong>{matchStatus(m)}</strong> <time dateTime={m.kickoff}>{kickoff(m.kickoff)}</time></p>
+      <div className="versus">
+        <div><Shirt team={m.home} /><h2>{m.home}</h2><Scorers items={m.scorers[0]} /></div>
+        <p className="final"><span key={m.score.join()} className="revealed">{m.score[0]}–{m.score[1]}</span></p>
+        <div><Shirt team={m.away} /><h2>{m.away}</h2><Scorers items={m.scorers[1]} /></div>
+      </div>
+      {m.state === "live" && <p className="status">Live scores can run a few minutes behind.</p>}
     </div>
   );
 }

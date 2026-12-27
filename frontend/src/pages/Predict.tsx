@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import { day, percent, useApi, type Fixture, type Meta, type Metric, type Prediction } from "../api";
+import { day, kickoff, matchPath, percent, useApi, type Fixture, type Match, type Meta, type Metric, type Prediction } from "../api";
 import { Headlines } from "../Headlines";
 import { Lineups } from "../Lineups";
 import { transition } from "../motion";
 import { Shirt } from "../Shirt";
-import { Form, OutcomeBar } from "../shared";
+import { Form, matchStatus, OutcomeBar, Scoreboard } from "../shared";
 
-function initialTeams(teams: string[], fixtures: Fixture[]): [string, string] {
+function initialTeams(teams: string[], fixtures: { home: string; away: string }[]): [string, string] {
   const query = new URLSearchParams(location.search);
   const home = query.get("home") ?? "", away = query.get("away") ?? "";
   if (teams.includes(home) && teams.includes(away) && home !== away) return [home, away];
@@ -59,14 +59,20 @@ function ScoreGrid({ p }: { p: Prediction }) {
   );
 }
 
-function FixtureStrip({ fixtures, home, away, onPick }: {
-  fixtures: Fixture[]; home: string; away: string; onPick: (home: string, away: string) => void;
+function FixtureStrip({ matches, fixtures, home, away, onPick }: {
+  matches: Match[]; fixtures: Fixture[]; home: string; away: string; onPick: (home: string, away: string) => void;
 }) {
   return (
-    <div className="strip" role="group" aria-label="Next matches">
+    <div className="strip" role="group" aria-label="Today's and next matches">
+      {matches.map((m) => (
+        <button key={m.id} aria-pressed={m.home === home && m.away === away} onClick={() => onPick(m.home, m.away)}>
+          <span className={`status ${m.state}`}>{matchStatus(m)}</span>
+          {[m.home, m.away].map((team, i) => <span key={team} className="side"><Shirt team={team} />{team}<b>{m.score[i]}</b></span>)}
+        </button>
+      ))}
       {fixtures.map((f) => (
-        <button key={f.kickoff + f.home} aria-pressed={f.home === home && f.away === away} onClick={() => onPick(f.home, f.away)}>
-          <time dateTime={f.kickoff}>{new Date(f.kickoff).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</time>
+        <button key={f.id} aria-pressed={f.home === home && f.away === away} onClick={() => onPick(f.home, f.away)}>
+          <time dateTime={f.kickoff}>{kickoff(f.kickoff)}</time>
           <span className="side"><Shirt team={f.home} />{f.home}</span><span className="side"><Shirt team={f.away} />{f.away}</span>
           <span className="outcome-bar" aria-hidden="true">{f.probabilities.map((v, i) => <i key={i} className={`o${i}`} style={{ flexGrow: v }} />)}</span>
         </button>
@@ -75,13 +81,16 @@ function FixtureStrip({ fixtures, home, away, onPick }: {
   );
 }
 
-export function Predict({ meta, fixtures }: { meta: Meta; fixtures: Fixture[] }) {
+export function Predict({ meta, fixtures, matches }: { meta: Meta; fixtures: Fixture[]; matches: Match[] }) {
   const [metric, setMetric] = useState<Metric>("score");
-  const [[home, away], setTeams] = useState(() => initialTeams(meta.teams, fixtures));
-  const query = `?home=${encodeURIComponent(home)}&away=${encodeURIComponent(away)}`;
-  const { data: p, error } = useApi<Prediction>(`/predict${query}`);
+  const [[home, away], setTeams] = useState(() => initialTeams(meta.teams, [...matches.filter((m) => m.state === "live"), ...fixtures]));
+  const page = matchPath(home, away);
+  const { data: p, error } = useApi<Prediction>(`/predict${page.slice(1)}`);
+  const started = matches.find((m) => m.home === home && m.away === away);
+  // Matches being played come before today's finished ones.
+  const inState = (state: Match["state"]) => matches.filter((m) => m.state === state);
 
-  useEffect(() => { history.replaceState(null, "", `/${query}`); }, [query]);
+  useEffect(() => { history.replaceState(null, "", page); }, [page]);
 
   // Choosing the team already on the other side swaps them.
   const choose = (side: 0 | 1, team: string) => transition(() => setTeams(([h, a]) =>
@@ -98,7 +107,7 @@ export function Predict({ meta, fixtures }: { meta: Meta; fixtures: Fixture[] })
   return (
     <>
       <section className="field">
-        {fixtures.length > 0 && <FixtureStrip fixtures={fixtures} home={home} away={away} onPick={(h, a) => transition(() => setTeams([h, a]))} />}
+        {fixtures.length + matches.length > 0 && <FixtureStrip matches={[...inState("live"), ...inState("finished")]} fixtures={fixtures} home={home} away={away} onPick={(h, a) => transition(() => setTeams([h, a]))} />}
         <div className="field-inner">
           <div className="pitch">
             <h1>Every Premier League score, before kick-off.</h1>
@@ -108,6 +117,8 @@ export function Predict({ meta, fixtures }: { meta: Meta; fixtures: Fixture[] })
               <button className="swap" onClick={() => transition(() => setTeams([away, home]))}>Swap sides</button>
               {select(1, "Away team", away)}
             </div>
+            {started && <Scoreboard m={started} />}
+            {started && <p>These chances are from before kick-off. They don't change with the score.</p>}
             {p && <OutcomeBar probabilities={p.probabilities} home={p.home} away={p.away} odds />}
             {error && <p className="notice" role="alert">{error}</p>}
           </div>
