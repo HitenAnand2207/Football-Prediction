@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from backend import main, news
+from backend import fpl, main, news
 from backend.league import League
 from backend.live import Live, season_code
 from backend.players import likely_eleven, player_chances
@@ -96,6 +96,49 @@ def test_a_failed_refresh_keeps_the_last_good_data(monkeypatch):
     live._lock.acquire()
     live._refresh()
     assert live.players is before and live.league.teams
+
+
+def fixture(minutes_ago, **extra):
+    from datetime import datetime, timedelta, timezone
+    kickoff = (datetime.now(timezone.utc) - timedelta(minutes=minutes_ago)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return {"code": 1, "event": 17, "kickoff_time": kickoff, "team_h": 1, "team_a": 2, "started": True, "finished": False,
+            "finished_provisional": False, "minutes": 30, "team_h_score": 2, "team_a_score": 0, "stats": [
+                {"identifier": "goals_scored", "h": [{"element": 10, "value": 1}], "a": []},
+                {"identifier": "own_goals", "h": [], "a": [{"element": 20, "value": 1}]}], **extra}
+
+
+CLUBS, PEOPLE = {1: "Arsenal", 2: "Chelsea"}, {10: "Saka", 20: "James"}
+
+
+def test_own_goals_count_for_the_other_side():
+    match, = fpl.matches([fixture(30), fixture(0, kickoff_time=None)], CLUBS, PEOPLE)
+    assert match["state"] == "live" and match["score"] == [2, 0]
+    assert [(g["name"], g["own"]) for g in match["scorers"][0]] == [("Saka", False), ("James", True)]
+    assert match["scorers"][1] == []
+
+
+def test_an_older_copy_never_moves_a_score_backwards():
+    now, = fpl.matches([fixture(30)], CLUBS, PEOPLE)
+    stale, = fpl.matches([fixture(30, minutes=20, team_h_score=1)], CLUBS, PEOPLE)
+    ruled_out, = fpl.matches([fixture(30, minutes=32, team_h_score=1)], CLUBS, PEOPLE)
+    assert fpl.merge([now], [stale]) == [now]
+    assert fpl.merge([now], [ruled_out]) == [ruled_out]
+
+
+def test_live_scores_are_fetched_once_a_minute_and_only_during_matches(client, monkeypatch):
+    import json
+    calls = []
+    monkeypatch.setattr("backend.live.get", lambda url: calls.append(url) or json.dumps([fixture(30)]))
+    monkeypatch.setattr(main.live, "_names", (CLUBS, PEOPLE))
+    monkeypatch.setattr(main.live, "_scores_due", 0.0)
+    monkeypatch.setattr(main.live, "fixtures", fpl.matches([fixture(-60, started=False)], CLUBS, PEOPLE))
+    assert client.get("/api/live").json() == [] and not calls
+    monkeypatch.setattr(main.live, "fixtures", fpl.matches([fixture(5, started=False)], CLUBS, PEOPLE))
+    assert client.get("/api/live").json()[0]["score"] == [2, 0]
+    team = client.get("/api/team", params={"team": "Chelsea"}).json()
+    assert team["played"][0]["state"] == "live" and team["next"] == []
+    assert len(calls) == 1
+    assert client.get("/api/team", params={"team": "Nobody"}).status_code == 404
 
 
 def test_season_code():

@@ -18,7 +18,7 @@ If Render asks for a card, you have picked a paid option.
 ## Keeping it up to date
 
 You don't have to do anything. While it is awake, the site refreshes players, fitness news and
-fixtures every hour and match results every six hours. If a source is down, it keeps the last good data.
+fixtures every hour and match results every six hours. During matches, scores refresh every minute. If a source is down, it keeps the last good data.
 
 Now and then, refresh the bundled files so a freshly started site begins with recent data:
 

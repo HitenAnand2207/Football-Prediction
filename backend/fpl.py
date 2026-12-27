@@ -16,9 +16,54 @@ def finished_gameweeks(bootstrap: dict) -> list[int]:
     return [e["id"] for e in bootstrap["events"] if e["finished"]]
 
 
+def club_names(bootstrap: dict) -> dict[int, str]:
+    return {t["id"]: NAMES.get(t["name"], t["name"]) for t in bootstrap["teams"]}
+
+
+def player_names(bootstrap: dict) -> dict[int, str]:
+    return {p["id"]: p["web_name"] for p in bootstrap["elements"]}
+
+
+def matches(fixtures: list[dict], clubs: dict[int, str], names: dict[int, str]) -> list[dict]:
+    """The season's dated matches in kick-off order, with score and scorers once they start.
+
+    `code` is used as the id because the source reuses `id` every season.
+    """
+    found = []
+    for f in fixtures:
+        if not f["kickoff_time"]:  # postponed, no new date yet
+            continue
+        match = {"id": f["code"], "week": f["event"], "kickoff": f["kickoff_time"], "home": clubs[f["team_h"]], "away": clubs[f["team_a"]],
+                 "state": "upcoming"}
+        if f["started"]:
+            stats = {s["identifier"]: s for s in f["stats"]}
+            goals, own = stats.get("goals_scored", {}), stats.get("own_goals", {})
+            match |= {
+                "state": "finished" if f["finished"] or f["finished_provisional"] else "live",
+                "minute": f["minutes"], "score": [f["team_h_score"] or 0, f["team_a_score"] or 0],
+                # An own goal is listed under the player's club but counts for the other side.
+                "scorers": [[{"name": names.get(g["element"], "Unknown"), "goals": g["value"], "own": is_own}
+                             for source, is_own in ((goals.get(side, []), False), (own.get(other, []), True)) for g in source]
+                            for side, other in (("h", "a"), ("a", "h"))],
+            }
+        found.append(match)
+    return sorted(found, key=lambda m: (m["kickoff"], m["id"]))
+
+
+def merge(known: list[dict], fresh: list[dict]) -> list[dict]:
+    """Update matches by id. The source's caches lag by minutes, so a copy from earlier in a match is ignored."""
+    def progress(m: dict) -> tuple[int, int]:
+        return ("upcoming", "live", "finished").index(m["state"]), m.get("minute", 0)
+    merged = {m["id"]: m for m in known}
+    for m in fresh:
+        if m["id"] not in merged or progress(m) >= progress(merged[m["id"]]):
+            merged[m["id"]] = m
+    return sorted(merged.values(), key=lambda m: (m["kickoff"], m["id"]))
+
+
 def snapshot(bootstrap: dict, fixtures: list[dict], weeks: dict[int, dict]) -> dict:
     """Reduce the raw responses to what the app needs. `weeks` maps gameweek -> its live data."""
-    teams = {t["id"]: NAMES.get(t["name"], t["name"]) for t in bootstrap["teams"]}
+    teams = club_names(bootstrap)
     recent: dict[int, list[dict]] = {}
     for week in sorted(weeks)[-WINDOW:]:
         for e in weeks[week]["elements"]:
@@ -46,8 +91,5 @@ def snapshot(bootstrap: dict, fixtures: list[dict], weeks: dict[int, dict]) -> d
         })
     return {
         "players": players,
-        "fixtures": [
-            {"kickoff": f["kickoff_time"], "home": teams[f["team_h"]], "away": teams[f["team_a"]]}
-            for f in sorted((f for f in fixtures if f["kickoff_time"] and not f["started"]), key=lambda f: f["kickoff_time"])
-        ][:40],
+        "fixtures": matches(fixtures, teams, player_names(bootstrap)),
     }

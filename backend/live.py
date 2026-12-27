@@ -22,7 +22,7 @@ from ml.model import Params, fit
 
 log = logging.getLogger("uvicorn.error")
 SNAPSHOT = Path(__file__).resolve().parent.parent / "artifacts" / "players.json"
-PLAYERS_EVERY, RESULTS_EVERY = 3600, 6 * 3600
+PLAYERS_EVERY, RESULTS_EVERY, SCORES_EVERY = 3600, 6 * 3600, 60
 
 
 def season_code(day: date) -> str:
@@ -38,6 +38,9 @@ class Live:
         self._weeks: dict[int, dict] = {}  # finished gameweeks never change
         self._due = {"players": 0.0, "results": 0.0}
         self._lock = threading.Lock()
+        self._names: tuple[dict, dict] | None = None  # club and player names by id, for reading live scores
+        self._scores_due = 0.0
+        self._scores_lock = threading.Lock()
 
     def refresh_soon(self) -> None:
         """Called on requests. Starts at most one background refresh, only when something is due."""
@@ -58,13 +61,40 @@ class Live:
         finally:
             self._lock.release()
 
+    def weeks_in_play(self) -> set[int]:
+        """Gameweeks with a match that should be on now. Gives up after four hours if one is never marked as over."""
+        now = datetime.now(timezone.utc)
+        since, until = ((now - timedelta(hours=h)).strftime("%Y-%m-%dT%H:%M:%SZ") for h in (4, 0))
+        return {f["week"] for f in self.fixtures if since < f["kickoff"] <= until and f["state"] != "finished"}
+
+    def refresh_scores(self) -> None:
+        """Called on requests. Waits for new scores, at most once a minute and only during matches."""
+        weeks = self.weeks_in_play()
+        if not weeks:
+            return
+        with self._scores_lock:
+            if time.monotonic() < self._scores_due:
+                return
+            try:
+                if not self._names:
+                    bootstrap = json.loads(get(f"{fpl.BASE}/bootstrap-static/"))
+                    self._names = fpl.club_names(bootstrap), fpl.player_names(bootstrap)
+                for week in weeks:  # the list for one week is cached for far less time than the full one
+                    fresh = json.loads(get(f"{fpl.BASE}/fixtures/?event={week}"))
+                    self.fixtures = fpl.merge(self.fixtures, fpl.matches(fresh, *self._names))
+            except Exception as error:  # keep showing the last known score
+                log.warning("Could not refresh scores: %s", error)
+            self._scores_due = time.monotonic() + SCORES_EVERY
+
     def load_players(self) -> None:
         bootstrap = json.loads(get(f"{fpl.BASE}/bootstrap-static/"))
         fixtures = json.loads(get(f"{fpl.BASE}/fixtures/"))
         wanted = fpl.finished_gameweeks(bootstrap)[-WINDOW:]
         self._weeks = {w: self._weeks.get(w) or json.loads(get(f"{fpl.BASE}/event/{w}/live/")) for w in wanted}
         data = fpl.snapshot(bootstrap, fixtures, self._weeks)
-        self.players, self.fixtures = data["players"], data["fixtures"]
+        listed = {f["id"] for f in data["fixtures"]}  # drops postponed matches and last season's
+        self.players, self.fixtures = data["players"], fpl.merge([f for f in self.fixtures if f["id"] in listed], data["fixtures"])
+        self._names = fpl.club_names(bootstrap), fpl.player_names(bootstrap)
         self.updated = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
     def load_results(self) -> None:

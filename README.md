@@ -73,6 +73,8 @@ Anyone can call it, from any site. Interactive docs are at `/docs`.
 | Request | Returns |
 |---|---|
 | `/api/fixtures` | The next ten matches with chances |
+| `/api/live` | Scores and scorers for matches on now or just finished |
+| `/api/team?team=Arsenal` | A club's last five and next five matches |
 | `/api/predict?home=Arsenal&away=Chelsea` | Scorelines, players, form and past meetings |
 | `/api/table` | League table and team ratings |
 | `/api/news?team=Arsenal` | Recent headlines |

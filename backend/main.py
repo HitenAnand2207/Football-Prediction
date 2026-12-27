@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import random
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query, Request
@@ -64,13 +64,35 @@ def meta():
     return {**live.league.meta(), "players_updated": live.updated}
 
 
+def next_matches(count: int, team: str | None = None) -> list[dict]:
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    league = live.league
+    upcoming = [f for f in live.fixtures if f["state"] == "upcoming" and f["kickoff"] > now
+                and {f["home"], f["away"]} <= set(league.teams) and team in (None, f["home"], f["away"])][:count]
+    return [{**f, "probabilities": league.predict(f["home"], f["away"])["probabilities"]} for f in upcoming]
+
+
 @app.get("/api/fixtures")
 def fixtures():
     """The next matches, with win, draw and loss chances."""
-    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    league = live.league
-    upcoming = [f for f in live.fixtures if f["kickoff"] > now and {f["home"], f["away"]} <= set(league.teams)][:10]
-    return [{**f, "probabilities": league.predict(f["home"], f["away"])["probabilities"]} for f in upcoming]
+    return next_matches(10)
+
+
+@app.get("/api/live")
+def live_scores():
+    """Matches being played now, and those that kicked off in the last 12 hours."""
+    live.refresh_scores()
+    since = (datetime.now(timezone.utc) - timedelta(hours=12)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return [f for f in live.fixtures if f["state"] != "upcoming" and f["kickoff"] > since]
+
+
+@app.get("/api/team")
+def team_matches(team: str = Query(max_length=40)):
+    """A club's last five matches, newest first and including one being played, and its next five."""
+    known_team(team)
+    live.refresh_scores()
+    played = [f for f in live.fixtures if f["state"] != "upcoming" and team in (f["home"], f["away"])]
+    return {"played": played[-5:][::-1], "next": next_matches(5, team)}
 
 
 @app.get("/api/predict")
