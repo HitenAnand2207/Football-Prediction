@@ -17,6 +17,7 @@ likeliest to score, assist or be booked. No account, no ads, no tracking.
 - **Fitness and form.** Injured and suspended players drop out automatically. Recent output is compared with the season.
 - **News.** Club headlines from the BBC and the Guardian, matched to players by name.
 - **Beat the model.** Guess real past matches against it.
+- **Public record.** Predictions are locked in Bitcoin before kick-off, so they can't be edited afterwards.
 
 ## How good is it?
 
@@ -66,6 +67,20 @@ player chances but not the match result. Bookings stand in for mistakes: errors 
 Cross-validated, it managed 39.8%, below always guessing a home win. `ml/legacy_benchmark.py` reproduces its
 score on the test above.
 
+## Predictions that can't be edited
+
+Every day, [a GitHub Action](.github/workflows/lock.yml) saves the next three days of predictions in `predictions/`
+and timestamps the file in Bitcoin through [OpenTimestamps](https://opentimestamps.org). There is no token, wallet or
+smart contract: proving a date only needs a hash.
+
+- **Counted only if proven.** A match counts when its Bitcoin block came before kick-off.
+- **Chained.** Each file holds the SHA-256 of the one before, so a bad week can't be dropped quietly.
+- **Gaps are shown.** Matches played without a locked prediction are listed.
+- **Checked by you.** Drop a `.ots` proof and its `.json` file on opentimestamps.org.
+
+**What it can't prove.** Someone could keep a second, private chain and publish whichever did better. The public commit
+history makes that harder, not impossible.
+
 ## Free API
 
 Anyone can call it, from any site. Interactive docs are at `/docs`.
@@ -78,6 +93,7 @@ Anyone can call it, from any site. Interactive docs are at `/docs`.
 | `/api/team?team=Arsenal` | A club's last five and next five matches |
 | `/api/predict?home=Arsenal&away=Chelsea` | Scorelines, players, form and past meetings |
 | `/api/table` | League table and team ratings |
+| `/api/record` | Locked predictions, results and proofs |
 | `/api/news?team=Arsenal` | Recent headlines |
 
 ## Run it
@@ -100,6 +116,7 @@ Open http://localhost:8000. For frontend work, also run `npm run dev` in `fronte
 | `pytest` | Run the tests |
 | `python -m ml.fetch 2627` | Download a season, or refresh the current one |
 | `python -m ml.train` | Choose settings, backtest and refit the match model |
+| `python -m ml.lock` | Lock the next predictions and collect finished proofs |
 | `python -m ml.backtest_players` | Check player predictions and refresh the player snapshot |
 
 To put it online for free, follow [docs/DEPLOY.md](docs/DEPLOY.md).

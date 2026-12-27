@@ -49,6 +49,17 @@ export type Evaluation = {
     kinds: Record<Metric, { forecasts: number; log_loss: number; baseline_log_loss: number; calibration: Bin[] }>;
   };
 };
+export type LockedMatch = {
+  id: number; kickoff: string; home: string; away: string; probabilities: Triple; lock: string;
+  proof: "proven" | "pending" | "late"; score: [number, number] | null; correct: boolean | null;
+};
+export type PublicRecord = {
+  intact: boolean;
+  summary: { played: number; correct: number; expected: number; log_loss: number | null };
+  missed: { id: number; kickoff: string; home: string; away: string }[];
+  matches: LockedMatch[];
+  locks: { name: string; locked_at: string; sha256: string; block: { height: number; hash: string; time: string } | null }[];
+};
 export type Tally = { played: number; correct: number; model_correct: number };
 export type ChallengeMatch = { id: string; date: string; home: string; away: string; form: { home: FormItem[]; away: FormItem[] } };
 export type Reveal = {

@@ -5,6 +5,7 @@ import { Accuracy } from "./pages/Accuracy";
 import { Challenge } from "./pages/Challenge";
 import { MyTeam } from "./pages/MyTeam";
 import { Predict } from "./pages/Predict";
+import { Record } from "./pages/Record";
 import { Table } from "./pages/Table";
 import { Loading } from "./shared";
 
@@ -14,6 +15,7 @@ const PAGES = [
   { path: "/challenge", label: "Challenge" },
   { path: "/table", label: "Table" },
   { path: "/accuracy", label: "Accuracy" },
+  { path: "/record", label: "Record" },
 ];
 
 export function App() {
@@ -57,6 +59,7 @@ export function App() {
           : path === "/challenge" ? <Challenge />
           : path === "/table" ? <Table meta={meta} />
           : path === "/accuracy" ? <Accuracy />
+          : path === "/record" ? <Record />
           : path === "/" ? meta && (fixtures.data || fixtures.error) && (scores.data || scores.error) ? <Predict meta={meta} fixtures={fixtures.data ?? []} matches={scores.data ?? []} /> : !error && <Loading />
           : <section className="page"><h1>There's no page here</h1><p><a href="/" onClick={go}>Go to match predictions</a></p></section>}
       </main>

@@ -13,6 +13,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ backend/
 COPY ml/ ml/
 COPY artifacts/ artifacts/
+COPY predictions/ predictions/
 COPY --from=web /web/dist frontend/dist
 RUN useradd --create-home app && chown app /app
 USER app

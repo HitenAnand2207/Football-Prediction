@@ -16,12 +16,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from backend import news
+from backend import news, record
 from backend.live import Live
 from backend.squads import squad_view
 
 DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 live = Live()
+locked = record.load()
 
 
 @asynccontextmanager
@@ -127,6 +128,21 @@ def table():
 @app.get("/api/evaluation")
 def evaluation():
     return live.league.evaluation
+
+
+@app.get("/api/record")
+def public_record():
+    """Predictions locked before kick-off, how they turned out, and the Bitcoin block that proves when."""
+    return record.view(locked, live.fixtures, live.league.all_matches)
+
+
+@app.get("/api/record/{file}")
+def record_file(file: str):
+    """A locked file (0001.json) or its OpenTimestamps proof (0001.ots), byte for byte."""
+    name, _, kind = file.partition(".")
+    if kind not in ("json", "ots") or name not in [lock["name"] for lock in locked["locks"]]:
+        raise HTTPException(404, "There is no such file in the record.")
+    return FileResponse(record.FOLDER / file, media_type="application/octet-stream", filename=file)
 
 
 @app.get("/api/challenge")

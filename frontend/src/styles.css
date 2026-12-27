@@ -272,6 +272,9 @@ main > .news { padding-top: 0; padding-bottom: 0; }
 /* Accuracy */
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 2.5rem clamp(2rem, 6vw, 5rem); }
 .columns.after { margin-top: 3rem; }
+.record-heading { margin: 3rem 0 0.7rem; }
+.record a + a { margin-left: 0.8rem; }
+.steps { display: grid; gap: 0.5rem; padding-left: 1.3rem; list-style: decimal; }
 .columns h2 { margin-bottom: 0.7rem; }
 .columns p { margin: 1rem 0; }
 .columns p + h2 { margin-top: 2rem; }
@@ -319,7 +322,7 @@ footer > div { display: grid; gap: 0.3rem; }
   .coupon { padding: 1rem 0.75rem 0.75rem 1.9rem; }
   .axis-side { left: 0.95rem; }
   .key span { width: 100%; margin-left: 0; }
-  nav { justify-content: space-between; gap: 0.4rem; font-size: 0.93rem; }
+  nav { flex-wrap: wrap; gap: 0 1.1rem; }
   .clubs { grid-template-columns: repeat(3, 1fr); font-size: 0.95rem; }
   .versus { gap: 0.5rem; }
   .form-run { gap: 2px; }

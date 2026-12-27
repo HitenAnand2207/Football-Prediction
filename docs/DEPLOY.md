@@ -30,6 +30,14 @@ python -m ml.backtest_players
 
 Commit the changes in `data/` and `artifacts/`, then push.
 
+## The public record
+
+The **Lock predictions** action runs every day, commits to `main`, and so redeploys the site. To run it now, open
+**Actions > Lock predictions > Run workflow**. Never edit or delete a numbered file in `predictions/`: the site will
+report that the record is broken.
+
+GitHub switches off scheduled actions after 60 days without a commit, so turn it back on after the summer break.
+
 ## If something goes wrong
 
 | What you see | What to do |
