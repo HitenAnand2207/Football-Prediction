@@ -1,0 +1,149 @@
+{
+ "number": 2,
+ "previous": "be4755950b59a16fd672fffceb4493305913fe014fe3825a4614912a93893c0a",
+ "locked_at": "2026-12-28T14:24:07Z",
+ "results_through": "2026-12-21",
+ "code": "94b417f3deb80884e0b7019e866ceadc30544096",
+ "matches": [
+  {
+   "id": 2645366,
+   "week": 18,
+   "kickoff": "2026-12-30T19:30:00Z",
+   "home": "Coventry",
+   "away": "Brentford",
+   "probabilities": [
+    0.2387,
+    0.2482,
+    0.5131
+   ],
+   "expected_goals": [
+    1.24,
+    1.89
+   ],
+   "top_score": [
+    1,
+    1
+   ]
+  },
+  {
+   "id": 2645367,
+   "week": 18,
+   "kickoff": "2026-12-30T19:30:00Z",
+   "home": "Crystal Palace",
+   "away": "Bournemouth",
+   "probabilities": [
+    0.261,
+    0.2538,
+    0.4851
+   ],
+   "expected_goals": [
+    1.29,
+    1.82
+   ],
+   "top_score": [
+    1,
+    1
+   ]
+  },
+  {
+   "id": 2645369,
+   "week": 18,
+   "kickoff": "2026-12-30T19:30:00Z",
+   "home": "Fulham",
+   "away": "Arsenal",
+   "probabilities": [
+    0.2181,
+    0.2944,
+    0.4875
+   ],
+   "expected_goals": [
+    0.9,
+    1.46
+   ],
+   "top_score": [
+    1,
+    1
+   ]
+  },
+  {
+   "id": 2645372,
+   "week": 18,
+   "kickoff": "2026-12-30T19:30:00Z",
+   "home": "Man United",
+   "away": "Sunderland",
+   "probabilities": [
+    0.521,
+    0.2549,
+    0.2241
+   ],
+   "expected_goals": [
+    1.82,
+    1.13
+   ],
+   "top_score": [
+    1,
+    1
+   ]
+  },
+  {
+   "id": 2645373,
+   "week": 18,
+   "kickoff": "2026-12-30T19:30:00Z",
+   "home": "Newcastle",
+   "away": "Nott'm Forest",
+   "probabilities": [
+    0.4176,
+    0.2929,
+    0.2895
+   ],
+   "expected_goals": [
+    1.41,
+    1.14
+   ],
+   "top_score": [
+    1,
+    1
+   ]
+  },
+  {
+   "id": 2645365,
+   "week": 18,
+   "kickoff": "2026-12-30T20:15:00Z",
+   "home": "Aston Villa",
+   "away": "Liverpool",
+   "probabilities": [
+    0.3967,
+    0.2687,
+    0.3346
+   ],
+   "expected_goals": [
+    1.56,
+    1.42
+   ],
+   "top_score": [
+    1,
+    1
+   ]
+  },
+  {
+   "id": 2645371,
+   "week": 18,
+   "kickoff": "2026-12-30T20:15:00Z",
+   "home": "Ipswich",
+   "away": "Chelsea",
+   "probabilities": [
+    0.2183,
+    0.2266,
+    0.5551
+   ],
+   "expected_goals": [
+    1.31,
+    2.14
+   ],
+   "top_score": [
+    1,
+    1
+   ]
+  }
+ ]
+}
