@@ -155,9 +155,8 @@ export function Lineups({ p, started, metric, onMetric }: { p: Prediction; start
             return (
               <button key={player.id} className={`spot s${side}`} aria-pressed={pick.player.id === player.id}
                 onClick={() => setChosen({ player, side })}
-                aria-label={`${player.name}, ${teams[side]}, ${percent(chance)}`}
                 style={{ "--along": along, "--across": across, "--line": player.line, "--size": 0.42 + 0.58 * Math.sqrt(Math.min(chance, 0.6) / 0.6) } as CSSProperties}>
-                <b>{Math.round(chance * 100)}</b><span>{player.name}</span>
+                <b>{Math.round(chance * 100)}<i className="sr">%</i></b><span>{player.name}<i className="sr">, {teams[side]}</i></span>
               </button>
             );
           })}

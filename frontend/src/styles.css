@@ -124,7 +124,7 @@ i.o0 { background: var(--o0); } i.o1 { background: var(--o1); } i.o2 { backgroun
 .grid th.on { color: var(--flood); font-weight: 800; }
 .axis { font-size: 0.95rem; }
 .axis-side { position: absolute; left: 1.2rem; top: 55%; transform: translate(-50%, -50%) rotate(-90deg); font-size: 0.95rem; font-weight: 500; color: var(--soft); white-space: nowrap; }
-.cell { height: clamp(2.6rem, 5.4vw, 4rem); text-align: center; font-weight: 700; font-stretch: 85%; cursor: default; background: color-mix(in srgb, var(--c) var(--s), var(--panel)); transition: background-color 0.45s var(--ease); animation: appear 0.35s calc(var(--from-top) * 55ms + 0.1s) backwards; }
+.cell { height: clamp(2.6rem, 5.4vw, 4rem); text-align: center; font-size: 1.15rem; font-weight: 700; font-stretch: 85%; cursor: default; background: color-mix(in srgb, var(--c) var(--s), var(--panel)); transition: background-color 0.45s var(--ease); animation: appear 0.35s calc(var(--from-top) * 55ms + 0.1s) backwards; }
 .cell.o0 { --c: var(--o0); } .cell.o1 { --c: var(--o1); } .cell.o2 { --c: var(--o2); }
 .cell.strong { color: var(--night); }
 .cell.top { outline: 3px solid var(--flood); outline-offset: -1px; }
@@ -272,6 +272,14 @@ main > .news { padding-top: 0; padding-bottom: 0; }
 /* Accuracy */
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 2.5rem clamp(2rem, 6vw, 5rem); }
 .columns.after { margin-top: 3rem; }
+.skip { position: absolute; z-index: 2; left: 1rem; top: -5rem; padding: 0.6rem 1rem; background: var(--flood); color: var(--night); font-weight: 700; }
+.skip:focus { top: 0.5rem; }
+main:focus { outline: none; }
+.footer-links { flex-wrap: wrap; align-items: start; gap: 0 1.25rem; margin: 0; }
+.footer-links a::after { display: none; }
+.legal h2 { margin: 2.25rem 0 0.5rem; }
+.legal p + p, .legal ul { margin-top: 0.75rem; }
+.legal ul { display: grid; gap: 0.4rem; max-width: 65ch; padding-left: 1.2rem; list-style: disc; }
 .section-heading { margin: 3rem 0 0.7rem; }
 
 /* Players */
@@ -315,7 +323,7 @@ footer > div { display: grid; gap: 0.3rem; }
   .field-inner, .challenge, .picks, .my-team { grid-template-columns: minmax(0, 1fr); }
   .masthead { flex-wrap: wrap; }
   .brand { margin-right: auto; }
-  nav:not(.leagues) { order: 3; width: 100%; overflow-x: auto; }
+  nav:not(.leagues, .footer-links) { order: 3; width: 100%; overflow-x: auto; }
 }
 @media (max-width: 44rem) {
   .board { --box: 4.1rem; height: 50rem; background: repeating-linear-gradient(var(--grass) 0 10%, var(--grass-dark) 10% 20%); }

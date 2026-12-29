@@ -3,6 +3,7 @@ import { day, inLeague, LEAGUES, leagueInUrl, useApi, type Fixture, type LeagueC
 import { transition } from "./motion";
 import { Accuracy } from "./pages/Accuracy";
 import { Challenge } from "./pages/Challenge";
+import { CONTACT, Privacy, Terms } from "./pages/Legal";
 import { MyTeam } from "./pages/MyTeam";
 import { Players } from "./pages/Players";
 import { Predict } from "./pages/Predict";
@@ -19,6 +20,10 @@ const PAGES = [
   { path: "/accuracy", label: "Accuracy" },
   { path: "/record", label: "Record" },
 ];
+const LEGAL = [
+  { path: "/privacy", label: "Privacy" },
+  { path: "/terms", label: "Terms" },
+];
 
 export function App() {
   const [path, setPath] = useState(location.pathname);
@@ -31,7 +36,7 @@ export function App() {
   }, []);
 
   useEffect(() => { // a match sets its own title
-    if (path !== "/") document.title = `${PAGES.find((p) => p.path === path)?.label ?? "Page not found"}, ${LEAGUES[league]} | Coupon`;
+    if (path !== "/") document.title = `${[...PAGES, ...LEGAL].find((p) => p.path === path)?.label ?? "Page not found"}, ${LEAGUES[league]} | Coupon`;
   }, [path, league]);
 
   const go = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -44,6 +49,7 @@ export function App() {
 
   return (
     <>
+      <a className="skip" href="#main">Skip to content</a>
       <header className="masthead">
         <a className="brand" href={inLeague("/", league)} onClick={go}>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3l14 14M17 3L3 17" /></svg>
@@ -72,7 +78,7 @@ function Site({ path, league, go }: { path: string; league: LeagueCode; go: (eve
   const scores = useApi<Match[]>(inLeague("/live", league), 60);
   return (
     <>
-      <main>
+      <main id="main" tabIndex={-1}>
         {error && <p className="notice" role="alert">{error}</p>}
         {path === "/my-team" ? meta ? <MyTeam teams={meta.teams} league={league} go={go} /> : !error && <Loading />
           : path === "/players" ? meta ? <Players meta={meta} league={league} /> : !error && <Loading />
@@ -80,6 +86,8 @@ function Site({ path, league, go }: { path: string; league: LeagueCode; go: (eve
           : path === "/table" ? <Table meta={meta} league={league} />
           : path === "/accuracy" ? <Accuracy league={league} />
           : path === "/record" ? <Record />
+          : path === "/privacy" ? <Privacy />
+          : path === "/terms" ? <Terms />
           : path === "/" ? meta && (fixtures.data || fixtures.error) && (scores.data || scores.error) ? <Predict meta={meta} league={league} fixtures={fixtures.data ?? []} matches={scores.data ?? []} /> : !error && <Loading />
           : <section className="page"><h1>There's no page here</h1><p><a href={inLeague("/", league)} onClick={go}>Go to match predictions</a></p></section>}
       </main>
@@ -90,7 +98,11 @@ function Site({ path, league, go }: { path: string; league: LeagueCode; go: (eve
           <p>Data from football-data.co.uk, Fantasy Premier League and ESPN. Headlines from the BBC and the Guardian. Not affiliated with any of them.</p>
           <p>These are estimates, not betting advice. If gambling stops being fun, <a href="https://www.begambleaware.org">GambleAware</a> can help.</p>
         </div>
-        <p><a href="/docs">Free API</a></p>
+        <nav className="footer-links" aria-label="About this site">
+          {LEGAL.map((p) => <a key={p.path} href={inLeague(p.path, league)} onClick={go} aria-current={path === p.path ? "page" : undefined}>{p.label}</a>)}
+          <a href={CONTACT}>Contact</a>
+          <a href="/docs">Free API</a>
+        </nav>
       </footer>
     </>
   );

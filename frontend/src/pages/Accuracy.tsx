@@ -8,7 +8,7 @@ function Calibration({ bins }: { bins: Evaluation["calibration"] }) {
   const b = active === null ? null : bins[active];
   return (
     <figure>
-      <svg viewBox="0 0 400 400" role="img" aria-label="Predicted chance against how often it happened. The same numbers are in the table below.">
+      <svg viewBox="0 0 400 400" role="group" aria-label="Predicted chance against how often it happened. The same numbers are in the table below.">
         {[0, 0.25, 0.5, 0.75, 1].map((t) => (
           <g key={t}>
             <line className="gridline" x1={x(0)} x2={x(1)} y1={y(t)} y2={y(t)} />
@@ -20,7 +20,7 @@ function Calibration({ bins }: { bins: Evaluation["calibration"] }) {
         <text x={x(0.8)} y={y(0.8) + 28} textAnchor="start">Perfect</text>
         <polyline className="series" pathLength={1} points={bins.map((d) => `${x(d.predicted)},${y(d.observed)}`).join(" ")} />
         {bins.map((d, i) => (
-          <g key={i} tabIndex={0} aria-label={`Predicted ${percent(d.predicted)}, happened ${percent(d.observed)}`}
+          <g key={i} role="img" tabIndex={0} aria-label={`Predicted ${percent(d.predicted)}, happened ${percent(d.observed)}`}
             onMouseEnter={() => setActive(i)} onMouseLeave={() => setActive(null)} onFocus={() => setActive(i)} onBlur={() => setActive(null)}>
             <circle cx={x(d.predicted)} cy={y(d.observed)} r={18} fill="transparent" />
             <circle className="dot" cx={x(d.predicted)} cy={y(d.observed)} r={active === i ? 7 : 5} />

@@ -18,7 +18,7 @@ League, which players are likeliest to score, assist or be booked. No account, n
 - **Fitness and form.** Injured and suspended players drop out automatically. Recent output is compared with the season.
 - **News.** Club headlines from the BBC and the Guardian, matched to players by name.
 - **Beat the model.** Guess real past matches against it.
-- **Public record.** Predictions are locked in Bitcoin before kick-off, so they can't be edited afterwards.
+- **Public record.** Predictions are locked in Bitcoin before kick-off, so any later edit would show.
 
 ## How good is it?
 

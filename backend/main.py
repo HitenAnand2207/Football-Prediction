@@ -229,7 +229,9 @@ PAGES = {
     "challenge": ("Can you beat the model?", "Guess real {} results using only what was known before kick-off."),
     "table": ("{} table and team strength", "The {} table, with how strong each team is playing now."),
     "accuracy": ("How accurate are the {} predictions?", "Tested on {} matches the model hadn't seen, next to bookmaker odds."),
-    "record": ("Predictions locked in Bitcoin before kick-off", "Every prediction is timestamped before the match, so it can't be edited afterwards. Check it yourself."),
+    "record": ("Predictions locked in Bitcoin before kick-off", "Every prediction is timestamped before the match, so any later edit would show. Check it yourself."),
+    "privacy": ("Privacy", "No account, cookies, ads or tracking. What is saved in your browser and how to delete it."),
+    "terms": ("Terms of use", "Who runs Coupon, what its predictions are and aren't, and where the data comes from."),
 }
 
 
@@ -257,7 +259,7 @@ def robots():
 
 @app.get("/sitemap.xml", include_in_schema=False)
 def sitemap():
-    links = [f"/{page}{suffix}" for suffix in ("", "?league=laliga") for page in PAGES if page != "record" or not suffix]
+    links = [f"/{page}{suffix}" for suffix in ("", "?league=laliga") for page in PAGES if not suffix or page not in ("record", "privacy", "terms")]
     for code, league in LEAGUES.items():
         links += [f"/?{urlencode({'home': f['home'], 'away': f['away'], **({'league': code} if code != 'pl' else {})})}"
                   for f in next_matches(league, 20)]

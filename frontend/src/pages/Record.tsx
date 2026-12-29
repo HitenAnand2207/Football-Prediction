@@ -19,7 +19,7 @@ export function Record() {
   const { played, correct, expected, log_loss } = r.summary;
   return (
     <section className="page">
-      <h1>Predictions we can't change later</h1>
+      <h1>Predictions we can't quietly change</h1>
       <p className="lede">Each prediction is saved before kick-off and its fingerprint goes into Bitcoin. If we edited one afterwards, the fingerprint wouldn't match. There's no token and nothing to buy.</p>
       {!r.intact && <p className="notice" role="alert">A locked file was changed or removed, so this record can't be trusted until that is explained.</p>}
       <div className="columns">

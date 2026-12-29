@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import { day, kickoff, matchPath, percent, useApi, type Fixture, type LeagueCode, type Match, type Meta, type Metric, type Prediction } from "../api";
 import { Headlines } from "../Headlines";
 import { Lineups } from "../Lineups";
@@ -22,14 +22,22 @@ function ScoreGrid({ p }: { p: Prediction }) {
   const max = Math.max(...p.grid.flat());
   const goals = p.grid.map((_, i) => i);
 
+  // Arrow keys move between scores. Tab enters and leaves the grid in one step.
+  const move = (event: KeyboardEvent<HTMLTableElement>) => {
+    const step = ({ ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] } as Record<string, [number, number]>)[event.key];
+    if (!step) return;
+    event.preventDefault();
+    event.currentTarget.tBodies[0].rows[h + step[0]]?.querySelectorAll("td")[a + step[1]]?.focus();
+  };
+
   return (
     <div className="coupon">
       <p className="readout" aria-live="off">
         <strong>{p.home} {h}–{a} {p.away}</strong>
         <span>{percent(p.grid[h][a], 1)}{active ? "" : ", the likeliest score"}</span>
       </p>
-      <table className="grid" onMouseLeave={() => setChosen(null)}>
-        <caption className="sr">Probability of each score. Rows are {p.home} goals, columns are {p.away} goals.</caption>
+      <table className="grid" role="grid" onKeyDown={move} onMouseLeave={() => setChosen(null)}>
+        <caption className="sr">Probability of each score. Rows are {p.home} goals, columns are {p.away} goals. Use the arrow keys to move between scores.</caption>
         <thead>
           <tr><td /><th colSpan={6} scope="colgroup" className="axis">{p.away} goals</th></tr>
           <tr><td />{goals.map((g) => <th key={g} scope="col" className={g === a ? "on" : ""}>{g}</th>)}</tr>
@@ -42,8 +50,8 @@ function ScoreGrid({ p }: { p: Prediction }) {
                 const strength = value / max;
                 const side = i > j ? 0 : i === j ? 1 : 2;
                 return (
-                  <td key={j} onMouseEnter={() => setChosen({ p, cell: [i, j] })} onClick={() => setChosen({ p, cell: [i, j] })}
-                    className={`cell o${side} ${strength > 0.85 ? "strong" : ""} ${i === top.home && j === top.away ? "top" : ""} ${active && i === h && j === a ? "active" : ""}`}
+                  <td key={j} tabIndex={i === h && j === a ? 0 : -1} onFocus={() => setChosen({ p, cell: [i, j] })} onMouseEnter={() => setChosen({ p, cell: [i, j] })} onClick={() => setChosen({ p, cell: [i, j] })}
+                    className={`cell o${side} ${strength > (side === 1 ? 0.62 : 0.85) ? "strong" : ""} ${i === top.home && j === top.away ? "top" : ""} ${active && i === h && j === a ? "active" : ""}`}
                     style={{ "--s": `${Math.round(6 + strength * 94)}%`, "--from-top": Math.abs(i - top.home) + Math.abs(j - top.away) } as React.CSSProperties}>
                     {value >= 0.005 ? Math.round(value * 100) : <span className="muted">{"<1"}</span>}
                   </td>
