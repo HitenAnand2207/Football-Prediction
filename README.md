@@ -140,7 +140,7 @@ To put it online for free, follow [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Copyright and data
 
-The code is private and [all rights are reserved](LICENSE). The data belongs to its sources: results come from
+You're welcome to read the code, but it isn't open source: [all rights are reserved](LICENSE). The data belongs to its sources: results come from
 [football-data.co.uk](https://www.football-data.co.uk), player data from
 [Fantasy Premier League](https://fantasy.premierleague.com), La Liga fixtures and squads from
 [ESPN](https://www.espn.com/soccer/), and headlines link to their publishers.

@@ -3,7 +3,7 @@
 There is no database and there are no secrets to set, so one free service is enough.
 
 1. Sign up at [render.com](https://render.com) with GitHub.
-2. Give Render access to this private repository, then choose **New > Blueprint** and pick it.
+2. Give Render access to this repository, then choose **New > Blueprint** and pick it.
 3. Check that the plan says **Free**, then apply. The first build takes a few minutes.
 4. Open `https://YOUR-APP.onrender.com`. Put that link in the **About** box of the GitHub repository.
 
