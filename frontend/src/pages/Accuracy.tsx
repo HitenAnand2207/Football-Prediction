@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { day, percent, useApi, type Evaluation, type Metric } from "../api";
+import { day, inLeague, percent, useApi, type Evaluation, type LeagueCode, type Metric } from "../api";
 import { Loading } from "../shared";
 
 function Calibration({ bins }: { bins: Evaluation["calibration"] }) {
@@ -44,8 +44,8 @@ function Calibration({ bins }: { bins: Evaluation["calibration"] }) {
 
 const KIND: Record<Metric, string> = { score: "Score", assist: "Assist", booked: "Be booked" };
 
-export function Accuracy() {
-  const { data: e, error } = useApi<Evaluation>("/evaluation");
+export function Accuracy({ league }: { league: LeagueCode }) {
+  const { data: e, error } = useApi<Evaluation>(inLeague("/evaluation", league));
   if (error) return <section className="page"><p className="notice" role="alert">{error}</p></section>;
   if (!e) return <section className="page"><Loading /></section>;
   const ours = e.rows.find((r) => r.kind === "model")!;
@@ -98,7 +98,7 @@ export function Accuracy() {
         )}
         <div>
           <h2>If you're thinking of betting</h2>
-          <p>Bookmaker odds were more accurate than this model. Mixing the two was tested as well, and the best mix was the odds on their own.</p>
+          <p>Bookmaker odds were more accurate than this model.{league === "pl" && " Mixing the two was tested as well, and the best mix was the odds on their own."}</p>
           <p>So when the model disagrees with a bookmaker, the bookmaker is usually closer. Betting on those gaps should be expected to lose money.</p>
         </div>
       </div>

@@ -8,6 +8,14 @@ export function ago(iso: string) {
   return `${Math.floor(hours / 24)}d ago`;
 }
 
+/** Up to three headlines that mention the player's surname. */
+export function headlinesAbout(name: string, news: Headline[] = []) {
+  const surname = name.split(/[. ]/).pop()!.replace(/[^\p{L}'-]/gu, "");
+  if (surname.length <= 3) return [];
+  const mention = new RegExp(`(^|[^\\p{L}])${surname}([^\\p{L}]|$)`, "u");
+  return news.filter((n) => mention.test(n.title)).slice(0, 3);
+}
+
 export function HeadlineList({ items }: { items: Headline[] }) {
   return (
     <ul className="headlines">

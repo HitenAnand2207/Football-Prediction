@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { fairOdds, percent, useApi, type Headline, type LineupPlayer, type Match, type Metric, type Player, type Prediction } from "./api";
-import { HeadlineList } from "./Headlines";
+import { headlinesAbout, HeadlineList } from "./Headlines";
 import { still } from "./motion";
 import { Shirt } from "./Shirt";
 
@@ -30,8 +30,7 @@ function place<P extends { line: 1 | 2 | 3 | 4 }>(players: P[], side: Side) {
 function Detail({ pick, team }: { pick: Pick; team: string }) {
   const { player: p } = pick;
   const { data: news } = useApi<Headline[]>(`/news?team=${encodeURIComponent(team)}`);
-  const surname = p.name.split(/[. ]/).pop()!;
-  const named = surname.length > 3 ? news?.filter((n) => new RegExp(`(^|[^\\p{L}])${surname.replace(/[^\p{L}'-]/gu, "")}([^\\p{L}]|$)`, "u").test(n.title)).slice(0, 2) : [];
+  const named = headlinesAbout(p.name, news);
   return (
     <div className="player">
       <h3><Shirt team={team} />{p.name}</h3>
@@ -44,7 +43,7 @@ function Detail({ pick, team }: { pick: Pick; team: string }) {
       </table>
       <p>{FORM[p.form]}: {p.recent_goals} scored, {p.recent_assists} assisted in the last six gameweeks.</p>
       {p.fitness && <p className="fitness">{p.fitness}</p>}
-      {!!named?.length && <HeadlineList items={named} />}
+      {named.length > 0 && <HeadlineList items={named} />}
     </div>
   );
 }

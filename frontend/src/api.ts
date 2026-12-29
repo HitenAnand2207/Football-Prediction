@@ -1,8 +1,12 @@
 import { useEffect, useState } from "react";
 
+export type LeagueCode = "pl" | "laliga";
+export const LEAGUES: Record<LeagueCode, string> = { pl: "Premier League", laliga: "La Liga" };
+export const leagueInUrl = (): LeagueCode => (new URLSearchParams(location.search).get("league") === "laliga" ? "laliga" : "pl");
+export const inLeague = (path: string, league: LeagueCode = "pl") => (league === "pl" ? path : `${path}${path.includes("?") ? "&" : "?"}league=${league}`);
 export type Triple = [number, number, number];
 export type FormItem = { result: "W" | "D" | "L"; opponent: string; venue: "home" | "away"; score: string; date: string };
-export type Meta = { teams: string[]; season: string; through: string; matches: number; players_updated: string };
+export type Meta = { teams: string[]; season: string; through: string; matches: number; players_updated: string; name: string; has_chances: boolean };
 export type Fixture = { id: number; kickoff: string; home: string; away: string; probabilities: Triple };
 export type Scorer = { name: string; goals: number; own: boolean };
 export type Match = {
@@ -19,6 +23,15 @@ export type Player = {
   id: number; name: string; position: string; line: 1 | 2 | 3 | 4; likely_starter: boolean; expected_minutes: number;
   available: number; fitness: string; form: "rising" | "falling" | "steady" | "unknown"; recent_goals: number; recent_assists: number;
   chances: Record<Metric, number>; reasons: Record<Metric, string>;
+};
+export type PlayerRow = {
+  id: number; name: string; team: string; position: string; goals: number; assists: number; yellows: number; reds: number;
+  appearances: number | null; minutes: number | null; available: number; fitness: string; fitness_updated: string | null;
+  next: { kickoff: string; home: string; away: string } | null; chances: Record<Metric, number> | null;
+};
+export type PlayerMatch = {
+  kickoff: string; opponent: string; at_home: boolean; score: [number, number]; minutes: number;
+  goals: number; assists: number; yellows: number; reds: number; xg: number;
 };
 export type Squad = { players: Player[]; missing: { name: string; fitness: string }[] };
 export type Headline = { title: string; link: string; source: string; published: string };
@@ -50,7 +63,7 @@ export type Evaluation = {
   };
 };
 export type LockedMatch = {
-  id: number; kickoff: string; home: string; away: string; probabilities: Triple; lock: string;
+  id: number; league?: LeagueCode; kickoff: string; home: string; away: string; probabilities: Triple; lock: string;
   proof: "proven" | "pending" | "late"; score: [number, number] | null; correct: boolean | null;
 };
 export type PublicRecord = {
@@ -104,6 +117,6 @@ export const day = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 export const kickoff = (iso: string) =>
   new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-export const matchPath = (home: string, away: string) => `/?home=${encodeURIComponent(home)}&away=${encodeURIComponent(away)}`;
+export const matchPath = (home: string, away: string, league?: LeagueCode) => inLeague(`/?home=${encodeURIComponent(home)}&away=${encodeURIComponent(away)}`, league);
 /** Decimal odds at which a bet would break even if the chance is right. */
 export const fairOdds = (p: number) => { const o = 1 / p; return o >= 20 ? Math.round(o).toString() : o.toFixed(2); };

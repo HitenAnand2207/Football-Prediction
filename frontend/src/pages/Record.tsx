@@ -46,7 +46,7 @@ export function Record() {
         </div>
       </div>
 
-      <h2 className="record-heading">Locked matches</h2>
+      <h2 className="section-heading">Locked matches</h2>
       {r.matches.length === 0 ? <p>Nothing is locked yet.</p> : (
         <div className="scroll" tabIndex={0} role="region" aria-label="Locked matches">
           <table className="data record">
@@ -57,7 +57,7 @@ export function Record() {
             <tbody>
               {r.matches.map((m) => (
                 <tr key={m.id}>
-                  <th scope="row"><a href={matchPath(m.home, m.away)}>{m.home} v {m.away}</a></th>
+                  <th scope="row"><a href={matchPath(m.home, m.away, m.league)}>{m.home} v {m.away}</a></th>
                   <td className="left">{kickoff(m.kickoff)}</td>
                   <td className="left">{pickOf(m)}</td>
                   <td>{m.score ? `${m.score[0]}–${m.score[1]}, ${m.correct ? "right" : "wrong"}` : "Not finished"}</td>
@@ -71,7 +71,7 @@ export function Record() {
       )}
 
       {r.locks.length > 0 && <>
-        <h2 className="record-heading">Files and proofs</h2>
+        <h2 className="section-heading">Files and proofs</h2>
         <div className="scroll" tabIndex={0} role="region" aria-label="Files and proofs">
           <table className="data record">
             <thead><tr>

@@ -1,7 +1,7 @@
 # Football match prediction
 
-Free, open-source Premier League predictions: the chance of every scoreline, and which players are
-likeliest to score, assist or be booked. No account, no ads, no tracking.
+Free, open-source Premier League and La Liga predictions: the chance of every scoreline and, for the Premier
+League, which players are likeliest to score, assist or be booked. No account, no ads, no tracking.
 
 **[Open the live site](https://couponfootball.onrender.com)** (free hosting, so the first visit can take a minute to wake up)
 
@@ -14,6 +14,7 @@ likeliest to score, assist or be booked. No account, no ads, no tracking.
 
 - **Match chances.** Every scoreline from 0-0 to 5-5, with fair odds.
 - **Player chances.** Likely line-ups on a tactics board, with the reasons behind each number.
+- **Player updates.** Search any player in either league, follow your favourites, and see new injuries first.
 - **Fitness and form.** Injured and suspended players drop out automatically. Recent output is compared with the season.
 - **News.** Club headlines from the BBC and the Guardian, matched to players by name.
 - **Beat the model.** Guess real past matches against it.
@@ -21,7 +22,7 @@ likeliest to score, assist or be booked. No account, no ads, no tracking.
 
 ## How good is it?
 
-### Matches
+### Premier League matches
 
 735 matches from December 2024 to December 2026, each predicted using only earlier results.
 
@@ -33,6 +34,18 @@ likeliest to score, assist or be booked. No account, no ads, no tracking.
 | Always the average result | 42.3% | 1.082 | 0.230 |
 
 Lower is better for the last two columns. Accuracy is uncertain by about 4 points either way.
+
+### La Liga matches
+
+751 matches from January 2025 to December 2026, tested the same way.
+
+| Forecaster | Right result | Log loss | Ranked probability score |
+|---|---|---|---|
+| **This model** | **52.9%** | **0.970** | **0.197** |
+| Bookmaker closing odds | 55.0% | 0.944 | 0.190 |
+| Always the average result | 45.8% | 1.065 | 0.228 |
+
+La Liga players have statistics but no chances, because free expected goals and minutes don't exist for them.
 
 ### Players
 
@@ -87,6 +100,8 @@ Anyone can call it, from any site. Interactive docs are at `/docs`.
 
 | Request | Returns |
 |---|---|
+| `/api/players` | Every player's season, fitness and chances in the next match |
+| `/api/player/411` | A Premier League player's last ten matches |
 | `/api/fixtures` | The next ten matches with chances |
 | `/api/live` | Scores and scorers for matches on now or just finished |
 | `/api/lineup?home=Arsenal&away=Chelsea` | The real line-ups, once a match has started |
@@ -95,6 +110,8 @@ Anyone can call it, from any site. Interactive docs are at `/docs`.
 | `/api/table` | League table and team ratings |
 | `/api/record` | Locked predictions, results and proofs |
 | `/api/news?team=Arsenal` | Recent headlines |
+
+Add `?league=laliga` to fixtures, live, players, table, evaluation, challenge or meta for La Liga.
 
 ## Run it
 
@@ -115,7 +132,9 @@ Open http://localhost:8000. For frontend work, also run `npm run dev` in `fronte
 |---|---|
 | `pytest` | Run the tests |
 | `python -m ml.fetch 2627` | Download a season, or refresh the current one |
+| `python -m ml.fetch laliga 2627` | The same for La Liga |
 | `python -m ml.train` | Choose settings, backtest and refit the match model |
+| `python -m ml.train laliga` | The same for La Liga |
 | `python -m ml.lock` | Lock the next predictions and collect finished proofs |
 | `python -m ml.backtest_players` | Check player predictions and refresh the player snapshot |
 
@@ -124,11 +143,12 @@ To put it online for free, follow [docs/DEPLOY.md](docs/DEPLOY.md).
 ## Contributing
 
 Issues and pull requests are welcome. If you change a model, include its backtest numbers before and after.
-Ideas: other leagues, confirmed line-ups, and a test of whether missing players improve match predictions.
+Ideas: more leagues, confirmed line-ups, and a test of whether missing players improve match predictions.
 
 ## Licence and data
 
 The code is under the [MIT licence](LICENSE). The data isn't covered by it: results come from
 [football-data.co.uk](https://www.football-data.co.uk), player data from
-[Fantasy Premier League](https://fantasy.premierleague.com), and headlines link to their publishers.
+[Fantasy Premier League](https://fantasy.premierleague.com), La Liga fixtures and squads from
+[ESPN](https://www.espn.com/soccer/), and headlines link to their publishers.
 This project isn't affiliated with any of them. Check their terms before using the data commercially.

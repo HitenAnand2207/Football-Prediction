@@ -1,17 +1,17 @@
 import { useEffect, useState, type MouseEvent } from "react";
-import { day, kickoff, matchPath, percent, useApi, type Headline, type TeamMatches } from "../api";
+import { day, kickoff, matchPath, percent, useApi, type Headline, type LeagueCode, type TeamMatches } from "../api";
 import { HeadlineList } from "../Headlines";
 import { transition } from "../motion";
 import { Loading, Scoreboard } from "../shared";
 import { Shirt } from "../Shirt";
 
-const KEY = "my-team";
+const keyFor = (league: LeagueCode) => (league === "pl" ? "my-team" : `my-team-${league}`);
 
-function savedTeam() {
-  try { return localStorage.getItem(KEY) ?? ""; } catch { return ""; }
+function savedTeam(key: string) {
+  try { return localStorage.getItem(key) ?? ""; } catch { return ""; }
 }
 
-function Club({ team, go }: { team: string; go: (event: MouseEvent<HTMLAnchorElement>) => void }) {
+function Club({ team, league, go }: { team: string; league: LeagueCode; go: (event: MouseEvent<HTMLAnchorElement>) => void }) {
   const query = `?team=${encodeURIComponent(team)}`;
   const { data: matches, error } = useApi<TeamMatches>(`/team${query}`, 60);
   const news = useApi<Headline[]>(`/news${query}`);
@@ -30,7 +30,7 @@ function Club({ team, go }: { team: string; go: (event: MouseEvent<HTMLAnchorEle
               const home = f.home === team, other = home ? f.away : f.home;
               return (
                 <li key={f.id}>
-                  <a href={matchPath(f.home, f.away)} onClick={go}>
+                  <a href={matchPath(f.home, f.away, league)} onClick={go}>
                     <Shirt team={other} />
                     <span><strong>{other}</strong> {home ? "at home" : "away"}<small>{kickoff(f.kickoff)}</small></span>
                     <b>{percent(f.probabilities[home ? 0 : 2])}<small>to win</small></b>
@@ -57,13 +57,14 @@ function Club({ team, go }: { team: string; go: (event: MouseEvent<HTMLAnchorEle
   );
 }
 
-export function MyTeam({ teams, go }: { teams: string[]; go: (event: MouseEvent<HTMLAnchorElement>) => void }) {
-  const [saved, setSaved] = useState(savedTeam);
+export function MyTeam({ teams, league, go }: { teams: string[]; league: LeagueCode; go: (event: MouseEvent<HTMLAnchorElement>) => void }) {
+  const key = keyFor(league);
+  const [saved, setSaved] = useState(() => savedTeam(key));
   const team = teams.includes(saved) ? saved : ""; // a relegated club is no longer in the list
 
   useEffect(() => {
-    try { localStorage.setItem(KEY, saved); } catch { /* private browsing: the choice lasts until you leave */ }
-  }, [saved]);
+    try { localStorage.setItem(key, saved); } catch { /* private browsing: the choice lasts until you leave */ }
+  }, [key, saved]);
 
   const choose = (name: string) => transition(() => { setSaved(name); scrollTo(0, 0); });
 
@@ -79,7 +80,7 @@ export function MyTeam({ teams, go }: { teams: string[]; go: (event: MouseEvent<
   return (
     <section className="page">
       <header className="club"><Shirt team={team} glides /><h1>{team}</h1><button className="link" onClick={() => choose("")}>Change team</button></header>
-      <Club key={team} team={team} go={go} />
+      <Club key={team} team={team} league={league} go={go} />
     </section>
   );
 }

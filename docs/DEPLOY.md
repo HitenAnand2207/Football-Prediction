@@ -25,6 +25,8 @@ Now and then, refresh the bundled files so a freshly started site begins with re
 ```
 python -m ml.fetch 2627
 python -m ml.train
+python -m ml.fetch laliga 2627
+python -m ml.train laliga
 python -m ml.backtest_players
 ```
 

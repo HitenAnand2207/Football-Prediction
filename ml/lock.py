@@ -22,6 +22,7 @@ from opentimestamps.core.serialize import StreamDeserializationContext, StreamSe
 from opentimestamps.core.timestamp import DetachedTimestampFile
 
 from backend.http import get
+from backend.laliga import LaLiga
 from backend.live import Live
 from backend.record import FOLDER, load
 
@@ -97,22 +98,27 @@ def main() -> None:
         raise SystemExit("A locked file was changed or removed. Restore it from git before locking more.")
     locks = record["locks"]
 
-    live = Live()
-    live.load_results()  # stop here if a source is down: a stale prediction can't be taken back
-    live.load_players()
     now = datetime.now(timezone.utc)
-    matches = []
-    for f in due(live.fixtures, locks, live.league.teams, now):
-        p = live.league.predict(f["home"], f["away"])
-        top = p["top_scores"][0]
-        matches.append({**{k: f[k] for k in ("id", "week", "kickoff", "home", "away")},
-                        "probabilities": [round(x, 4) for x in p["probabilities"]],
-                        "expected_goals": p["expected_goals"], "top_score": [top["home"], top["away"]]})
+    matches, through, failed = [], {}, []
+    for code, live in (("pl", Live()), ("laliga", LaLiga())):
+        try:
+            live.load_results()
+            live.load_players()
+        except Exception as error:  # skip this league: a stale prediction can't be taken back
+            failed.append(f"{live.name}: {error}")
+            continue
+        through[code] = live.league.matches[-1]["date"]
+        for f in due(live.fixtures, locks, live.league.teams, now):
+            p = live.league.predict(f["home"], f["away"])
+            top = p["top_scores"][0]
+            matches.append({"league": code, **{k: f[k] for k in ("id", "week", "kickoff", "home", "away")},
+                            "probabilities": [round(x, 4) for x in p["probabilities"]],
+                            "expected_goals": p["expected_goals"], "top_score": [top["home"], top["away"]]})
     if matches:
         path = FOLDER / f"{len(locks) + 1:04d}.json"
         path.write_bytes(json.dumps({
             "number": len(locks) + 1, "previous": locks[-1]["sha256"] if locks else None,
-            "locked_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "results_through": live.league.matches[-1]["date"],
+            "locked_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "results_through": through,
             "code": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(), "matches": matches,
         }, indent=1).encode())
         try:
@@ -129,6 +135,8 @@ def main() -> None:
             print(f"{lock['name']} is in Bitcoin block {found['height']}")
     if blocks:
         (FOLDER / "blocks.json").write_bytes(json.dumps(blocks, indent=1).encode())
+    if failed:  # shown as a failed run, after everything else is saved
+        raise SystemExit("Nothing was locked for " + "; ".join(failed))
 
 
 if __name__ == "__main__":

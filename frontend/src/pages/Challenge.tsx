@@ -1,40 +1,41 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, day, type ChallengeMatch, type Reveal, type Tally } from "../api";
+import { api, day, inLeague, LEAGUES, type ChallengeMatch, type LeagueCode, type Reveal, type Tally } from "../api";
 import { transition } from "../motion";
-import { Form, Loading, OutcomeBar } from "../shared";
+import { Form, Loading, OutcomeBar, Share } from "../shared";
 import { Shirt } from "../Shirt";
 
-const KEY = "challenge-score";
+const keyFor = (league: LeagueCode) => (league === "pl" ? "challenge-score" : `challenge-score-${league}`);
 const EMPTY: Tally = { played: 0, correct: 0, model_correct: 0 };
 
-function savedTally(): Tally {
+function savedTally(key: string): Tally {
   try {
-    return { ...EMPTY, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
+    return { ...EMPTY, ...JSON.parse(localStorage.getItem(key) ?? "{}") };
   } catch {
     return EMPTY;
   }
 }
 
-export function Challenge() {
+export function Challenge({ league }: { league: LeagueCode }) {
+  const key = keyFor(league);
   const [match, setMatch] = useState<ChallengeMatch>();
   const [reveal, setReveal] = useState<Reveal | null>(null);
-  const [tally, setTally] = useState<Tally>(savedTally);
+  const [tally, setTally] = useState<Tally>(() => savedTally(key));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   const next = useCallback(async () => {
     setError("");
     try {
-      const match = await api<ChallengeMatch>("/challenge");
+      const match = await api<ChallengeMatch>(inLeague("/challenge", league));
       transition(() => { setMatch(match); setReveal(null); });
     } catch (e) { setError((e as Error).message); }
-  }, []);
+  }, [league]);
 
   useEffect(() => { void next(); }, [next]);
 
   useEffect(() => {
-    try { localStorage.setItem(KEY, JSON.stringify(tally)); } catch { /* private browsing: the score lasts until you leave */ }
-  }, [tally]);
+    try { localStorage.setItem(key, JSON.stringify(tally)); } catch { /* private browsing: the score lasts until you leave */ }
+  }, [key, tally]);
 
   async function choose(pick: number) {
     if (!match || busy) return;
@@ -56,7 +57,7 @@ export function Challenge() {
     <section className="page challenge">
       <div>
         <h1>Beat the model</h1>
-        <p className="lede">Here's a real Premier League match. Like the model, you only get results from before kick-off. Who won?</p>
+        <p className="lede">Here's a real {LEAGUES[league]} match. Like the model, you only get results from before kick-off. Who won?</p>
         {error && <p className="notice" role="alert">{error}</p>}
         {!match && !error && <Loading />}
         {match && (
@@ -95,6 +96,8 @@ export function Challenge() {
           <div><dt>The model, same matches</dt><dd>{tally.model_correct} of {tally.played}</dd></div>
         </dl>
         <p className="muted">Kept in this browser only.</p>
+        {tally.played > 0 && <Share label="Share your score" path={inLeague("/challenge", league)}
+          text={`I called ${tally.correct} of ${tally.played} ${LEAGUES[league]} results. The model got ${tally.model_correct}. Can you beat it?`} />}
         {tally.played > 0 && <button className="link" onClick={() => setTally(EMPTY)}>Start again from zero</button>}
       </aside>
     </section>

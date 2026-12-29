@@ -81,6 +81,14 @@ def merge(known: list[dict], fresh: list[dict]) -> list[dict]:
     return sorted(merged.values(), key=lambda m: (m["kickoff"], m["id"]))
 
 
+def history(summary: dict, clubs: dict[int, str], limit: int = 10) -> list[dict]:
+    """A player's latest matches, newest first."""
+    return [{"kickoff": m["kickoff_time"], "opponent": clubs[m["opponent_team"]], "at_home": m["was_home"],
+             "score": [m["team_h_score"], m["team_a_score"]], "minutes": m["minutes"], "goals": m["goals_scored"],
+             "assists": m["assists"], "yellows": m["yellow_cards"], "reds": m["red_cards"], "xg": float(m["expected_goals"])}
+            for m in summary["history"][-limit:][::-1] if m["team_h_score"] is not None]
+
+
 def snapshot(bootstrap: dict, fixtures: list[dict], weeks: dict[int, dict]) -> dict:
     """Reduce the raw responses to what the app needs. `weeks` maps gameweek -> its live data."""
     teams = club_names(bootstrap)
@@ -99,7 +107,7 @@ def snapshot(bootstrap: dict, fixtures: list[dict], weeks: dict[int, dict]) -> d
         last = recent.get(p["id"], [])
         players.append({
             "id": p["id"], "name": p["web_name"], "team": teams[p["team"]], "pos": p["element_type"],
-            "chance": chance / 100, "news": p["news"], "minutes": p["minutes"], "starts": p["starts"],
+            "chance": chance / 100, "news": p["news"], "news_added": p["news_added"], "minutes": p["minutes"], "starts": p["starts"],
             "goals": p["goals_scored"], "assists": p["assists"], "yellows": p["yellow_cards"],
             "reds": p["red_cards"], "own_goals": p["own_goals"], "penalties_missed": p["penalties_missed"],
             "xg": float(p["expected_goals"]), "xa": float(p["expected_assists"]),

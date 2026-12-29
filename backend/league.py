@@ -1,4 +1,4 @@
-"""Everything the API reads from artifacts/model.json."""
+"""Everything the API reads from artifacts/model.json, or laliga.json for La Liga."""
 from __future__ import annotations
 
 import json
@@ -21,8 +21,8 @@ def _letter(match: dict, team: str) -> str:
 
 
 class League:
-    def __init__(self, matches: list[dict] | None = None, model: dict | None = None):
-        data = json.loads(ARTIFACT.read_text(encoding="utf-8"))
+    def __init__(self, matches: list[dict] | None = None, model: dict | None = None, artifact: Path = ARTIFACT):
+        data = json.loads(artifact.read_text(encoding="utf-8"))
         self.backtest, self.evaluation, self.params = data["backtest"], data["evaluation"], data["params"]
         self.model = model or data["model"]
         self.all_matches = matches or data["matches"]

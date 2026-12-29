@@ -15,13 +15,13 @@ from pathlib import Path
 
 from backend import fpl
 from backend.http import get
-from backend.league import League
+from backend.league import ARTIFACT, League
 from backend.players import WINDOW
 from ml.data import Match, match_dict, parse_csv
 from ml.model import Params, fit
 
 log = logging.getLogger("uvicorn.error")
-SNAPSHOT = Path(__file__).resolve().parent.parent / "artifacts" / "players.json"
+ARTIFACTS = Path(__file__).resolve().parent.parent / "artifacts"
 PLAYERS_EVERY, RESULTS_EVERY, SCORES_EVERY = 3600, 6 * 3600, 60
 
 
@@ -31,18 +31,28 @@ def season_code(day: date) -> str:
 
 
 class Live:
+    """The Premier League. backend/laliga.py changes where the data comes from."""
+    name = "Premier League"
+    division = "E0"
+    artifact = ARTIFACT
+    snapshot = ARTIFACTS / "players.json"
+    has_chances = True  # enough player data to give each one a chance of scoring
+
     def __init__(self) -> None:
-        self.league = League()
-        data = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
+        self.league = League(artifact=self.artifact)
+        data = json.loads(self.snapshot.read_text(encoding="utf-8"))
         self.players, self.fixtures, self.updated = data["players"], data["fixtures"], data["updated"]
         self._weeks: dict[int, dict] = {}  # finished gameweeks never change
-        self._due = {"players": 0.0, "results": 0.0}
+        self._due = {name: 0.0 for name, _, _ in self.jobs()}
         self._lock = threading.Lock()
         self._names: tuple[dict, dict] | None = None  # club and player names by id, for reading live scores
         self._scores_due = 0.0
         self._scores_lock = threading.Lock()
         self._lineups: dict[int, tuple[float, dict]] = {}  # gameweek -> when it was loaded, and its player data
         self._lineups_lock = threading.Lock()
+
+    def jobs(self):
+        return ("results", RESULTS_EVERY, self.load_results), ("players", PLAYERS_EVERY, self.load_players)
 
     def refresh_soon(self) -> None:
         """Called on requests. Starts at most one background refresh, only when something is due."""
@@ -51,7 +61,7 @@ class Live:
 
     def _refresh(self) -> None:
         try:
-            for name, every, job in (("results", RESULTS_EVERY, self.load_results), ("players", PLAYERS_EVERY, self.load_players)):
+            for name, every, job in self.jobs():
                 if time.monotonic() < self._due[name]:
                     continue
                 try:
@@ -78,15 +88,18 @@ class Live:
             if time.monotonic() < self._scores_due:
                 return
             try:
-                if not self._names:
-                    bootstrap = json.loads(get(f"{fpl.BASE}/bootstrap-static/"))
-                    self._names = fpl.club_names(bootstrap), fpl.player_names(bootstrap)
                 for week in weeks:  # the list for one week is cached for far less time than the full one
-                    fresh = json.loads(get(f"{fpl.BASE}/fixtures/?event={week}"))
-                    self.fixtures = fpl.merge(self.fixtures, fpl.matches(fresh, *self._names))
+                    self.fixtures = fpl.merge(self.fixtures, self.fetch_day(week))
             except Exception as error:  # keep showing the last known score
                 log.warning("Could not refresh scores: %s", error)
             self._scores_due = time.monotonic() + SCORES_EVERY
+
+    def fetch_day(self, week) -> list[dict]:
+        """The matches in one gameweek, or on one day for La Liga."""
+        if not self._names:
+            bootstrap = json.loads(get(f"{fpl.BASE}/bootstrap-static/"))
+            self._names = fpl.club_names(bootstrap), fpl.player_names(bootstrap)
+        return fpl.matches(json.loads(get(f"{fpl.BASE}/fixtures/?event={week}")), *self._names)
 
     def lineup(self, home: str, away: str) -> list[list[dict]] | None:
         """The real line-ups for a match that has started. Waits for new data, at most once a minute."""
@@ -121,7 +134,7 @@ class Live:
         self.updated = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
     def load_results(self) -> None:
-        text = get(f"https://football-data.co.uk/mmz4281/{season_code(date.today())}/E0.csv").decode("utf-8-sig")
+        text = get(f"https://football-data.co.uk/mmz4281/{season_code(date.today())}/{self.division}.csv").decode("utf-8-sig")
         fresh = parse_csv(text)
         known = {m["id"]: m for m in self.league.all_matches}
         if all(m.id in known for m in fresh):
@@ -131,4 +144,4 @@ class Live:
         matches = [Match(r["id"], date.fromisoformat(r["date"]), r["home"], r["away"], r["hg"], r["ag"],
                          r["hst"], r["ast"], None) for r in rows]
         model = asdict(fit(matches, matches[-1].date + timedelta(days=1), Params(**self.league.params)))
-        self.league = League(matches=rows, model=model)
+        self.league = League(matches=rows, model=model, artifact=self.artifact)

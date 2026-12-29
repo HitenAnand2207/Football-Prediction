@@ -1,6 +1,7 @@
 """Backtest the model forward in time, fit it on all matches, write artifacts/model.json.
 
-    python -m ml.train
+    python -m ml.train           # Premier League
+    python -m ml.train laliga    # La Liga, writes artifacts/laliga.json
 
 Hyperparameters are chosen on an early block of matches and scored on a later one,
 so the reported numbers come from matches that influenced nothing.
@@ -8,16 +9,18 @@ so the reported numbers come from matches that influenced nothing.
 from __future__ import annotations
 
 import json
+import sys
 from dataclasses import asdict
 from datetime import date, timedelta
 from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 from itertools import groupby, product
 from pathlib import Path
 
 import numpy as np
 
 from backend.scoring import expected_goals, outcome_probabilities, score_grid
-from ml.data import Match, load_matches, match_dict
+from ml.data import DATA_DIR, Match, load_matches, match_dict
 from ml.model import Params, fit
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -72,18 +75,19 @@ def first_on(matches: list[Match], day: date) -> int:
     return next(i for i, m in enumerate(matches) if m.date >= day)
 
 
-def tuning_loss(params: Params) -> float:
-    matches = load_matches()
+def tuning_loss(folder: Path, params: Params) -> float:
+    matches = load_matches(folder)
     start, stop = first_on(matches, TUNE_FROM), first_on(matches, TUNE_TO)
     predictions = walk_forward(matches, start, stop, params)
     return metrics(list(predictions.values()), [m.result for m in matches[start:stop]])["log_loss"]
 
 
-def main() -> None:
-    matches = load_matches()
+def main(league: str = "") -> None:
+    folder, target = (DATA_DIR / league, ROOT / "artifacts" / f"{league}.json") if league else (DATA_DIR, ARTIFACT)
+    matches = load_matches(folder)
     grid = [Params(*g) for g in product((3, 6, 12), (120, 240, 400), (0.5, 0.7, 0.85), (0.0, 0.15, 0.3))]
     with ProcessPoolExecutor() as pool:
-        best = grid[int(np.argmin(list(pool.map(tuning_loss, grid))))]
+        best = grid[int(np.argmin(list(pool.map(partial(tuning_loss, folder), grid))))]
     print("Chosen on 2021-24:", best)
 
     start, test_start = first_on(matches, TUNE_TO), first_on(matches, TEST_FROM)
@@ -118,13 +122,13 @@ def main() -> None:
             "tuned_on": first_on(matches, TUNE_TO) - first_on(matches, TUNE_FROM), "rows": rows, "calibration": calibration(ours, results),
         },
     }
-    if ARTIFACT.exists():  # written by ml.backtest_players
-        previous = json.loads(ARTIFACT.read_text(encoding="utf-8"))["evaluation"].get("players")
+    if target.exists():  # written by ml.backtest_players
+        previous = json.loads(target.read_text(encoding="utf-8"))["evaluation"].get("players")
         if previous:
             artifact["evaluation"]["players"] = previous
-    ARTIFACT.write_text(json.dumps(artifact, separators=(",", ":")), encoding="utf-8")
-    print("Wrote", ARTIFACT.relative_to(ROOT))
+    target.write_text(json.dumps(artifact, separators=(",", ":")), encoding="utf-8")
+    print("Wrote", target.relative_to(ROOT))
 
 
 if __name__ == "__main__":
-    main()
+    main(*sys.argv[1:])

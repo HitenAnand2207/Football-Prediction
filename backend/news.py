@@ -20,6 +20,15 @@ FEEDS = {
     "Man United": ("manchester-united", "manchester-united"), "Newcastle": ("newcastleunited", "newcastle-united"),
     "Nott'm Forest": ("nottinghamforest", "nottingham-forest"), "Sunderland": ("sunderland", "sunderland"),
     "Tottenham": ("tottenham-hotspur", "tottenham-hotspur"),
+    # La Liga. Neither has a feed for Elche, and the BBC only covers some clubs.
+    "Alaves": ("alaves", ""), "Athletic Bilbao": ("athleticbilbao", "athletic-bilbao"),
+    "Atletico Madrid": ("atleticomadrid", "atletico-madrid"), "Barcelona": ("barcelona", "barcelona"),
+    "Celta Vigo": ("celtavigo", ""), "Deportivo": ("deportivolacoruna", ""), "Elche": ("", ""), "Espanyol": ("espanyol", ""),
+    "Getafe": ("getafe", "getafe"), "Levante": ("levante", ""), "Malaga": ("malaga", ""), "Osasuna": ("osasuna", ""),
+    "Racing Santander": ("racingsantander", ""), "Rayo Vallecano": ("rayo-vallecano", ""),
+    "Real Betis": ("realbetis", "real-betis"), "Real Madrid": ("realmadrid", "real-madrid"),
+    "Real Sociedad": ("realsociedad", "real-sociedad"), "Sevilla": ("sevilla", "sevilla"),
+    "Valencia": ("valencia", "valencia"), "Villarreal": ("villarreal", "villarreal"),
 }
 SOURCES = (
     ("Guardian", "https://www.theguardian.com/football/{}/rss", "https://www.theguardian.com/"),
@@ -55,7 +64,7 @@ def headlines(team: str, limit: int = 25) -> list[dict]:
     cached = _cache.get(team)
     if cached and time.monotonic() - cached[0] < TTL:
         return cached[1]
-    jobs = [(name, url.format(slug), allowed) for (name, url, allowed), slug in zip(SOURCES, FEEDS.get(team, ()))]
+    jobs = [(name, url.format(slug), allowed) for (name, url, allowed), slug in zip(SOURCES, FEEDS.get(team, ())) if slug]
     with ThreadPoolExecutor(2) as pool:
         found = [item for part in pool.map(_load, jobs) for item in part]
     found.sort(key=lambda i: i["published"], reverse=True)

@@ -1,4 +1,4 @@
-import { useApi, type Meta, type TableRow } from "../api";
+import { inLeague, useApi, type LeagueCode, type Meta, type TableRow } from "../api";
 import { Shirt } from "../Shirt";
 import { Loading } from "../shared";
 
@@ -13,12 +13,12 @@ function Strength({ value, max }: { value: number; max: number }) {
   );
 }
 
-export function Table({ meta }: { meta?: Meta }) {
-  const { data: rows, error } = useApi<TableRow[]>("/table");
+export function Table({ meta, league }: { meta?: Meta; league: LeagueCode }) {
+  const { data: rows, error } = useApi<TableRow[]>(inLeague("/table", league));
   const max = rows ? Math.max(...rows.flatMap((r) => [Math.abs(r.attack), Math.abs(r.defence)])) : 1;
   return (
     <section className="page">
-      <h1>Table and team strength {meta?.season}</h1>
+      <h1>{meta?.name} table and team strength {meta?.season}</h1>
       <p className="lede">Points say what happened. Strength is the model's view of how well a team is playing now: attack is goals scored compared with an average side, defence is goals prevented. Recent matches and shots on target count for more.</p>
       {error && <p className="notice" role="alert">{error}</p>}
       {!rows && !error && <Loading />}

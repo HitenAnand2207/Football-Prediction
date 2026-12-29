@@ -1,4 +1,4 @@
-"""Load match results from every football-data.co.uk CSV in data/."""
+"""Load match results from the football-data.co.uk CSVs: data/ is the Premier League, data/laliga/ is La Liga."""
 from __future__ import annotations
 
 import csv
@@ -7,6 +7,13 @@ from datetime import date, datetime
 from pathlib import Path
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+
+# Short names in the source that readers wouldn't recognise
+NAMES = {
+    "Ath Bilbao": "Athletic Bilbao", "Ath Madrid": "Atletico Madrid", "Betis": "Real Betis", "Celta": "Celta Vigo",
+    "Espanol": "Espanyol", "La Coruna": "Deportivo", "Santander": "Racing Santander", "Sociedad": "Real Sociedad",
+    "Vallecano": "Rayo Vallecano",
+}
 
 
 @dataclass(frozen=True)
@@ -47,7 +54,7 @@ def parse_csv(text: str) -> list[Match]:
             odds = tuple(float(row[k]) for k in ("AvgCH", "AvgCD", "AvgCA"))
         except (KeyError, TypeError, ValueError):
             odds = None
-        home, away = row["HomeTeam"], row["AwayTeam"]
+        home, away = (NAMES.get(row[k], row[k]) for k in ("HomeTeam", "AwayTeam"))
         key = f"{day:%Y%m%d}-{home}-{away}".replace(" ", "_").replace("'", "")
         matches.append(Match(key, day, home, away, int(row["FTHG"]), int(row["FTAG"]),
                              int(row["HST"]), int(row["AST"]), odds))

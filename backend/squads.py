@@ -26,6 +26,30 @@ def _reasons(p: dict) -> dict[str, str]:
     }
 
 
+def player_list(players: list[dict], fixtures: list[dict], expected_goals) -> list[dict]:
+    """Every player's season so far, and their chances in their club's next match when there is data for that.
+
+    `expected_goals(home, away)` gives each side's expected goals, or is None to leave chances out.
+    """
+    upcoming: dict[str, dict] = {}
+    for f in fixtures:
+        for team in (f["home"], f["away"]):
+            upcoming.setdefault(team, f)
+    chances = {}
+    if expected_goals:
+        for team, f in upcoming.items():
+            goals = expected_goals(f["home"], f["away"])[team == f["away"]]
+            chances |= {p["id"]: p["chances"] for p in squad_view(players, team, goals)["players"]}
+    return [{
+        **{k: p[k] for k in ("id", "name", "team", "goals", "assists", "yellows", "reds")},
+        "position": POSITIONS[p["pos"]], "appearances": p.get("appearances"), "minutes": p.get("minutes"),
+        "available": p.get("chance", 1), "fitness": p.get("news", ""), "fitness_updated": p.get("news_added"),
+        "form": form_trend(p) if expected_goals else "unknown",
+        "next": {k: f[k] for k in ("kickoff", "home", "away")} if (f := upcoming.get(p["team"])) else None,
+        "chances": chances.get(p["id"]),
+    } for p in players if p.get("appearances") or p.get("minutes") or p.get("news")]
+
+
 def squad_view(players: list[dict], team: str, team_goals: float) -> dict:
     league = position_rates(players)
     goals = sum(p["goals"] for p in players) or 1

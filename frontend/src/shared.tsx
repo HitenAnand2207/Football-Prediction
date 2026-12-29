@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { fairOdds, kickoff, percent, type FormItem, type Match, type Scorer, type Triple } from "./api";
 import { useTween } from "./motion";
 import { Shirt } from "./Shirt";
@@ -14,6 +15,21 @@ export function Form({ items }: { items: FormItem[] }) {
       })}
     </ol>
   );
+}
+
+/** Opens the phone's share menu, or copies the text and link where there isn't one. */
+export function Share({ label, text, path }: { label: string; text: string; path: string }) {
+  const [said, setSaid] = useState("");
+  async function share() {
+    const url = location.origin + path;
+    try {
+      if (navigator.share) await navigator.share({ text, url });
+      else { await navigator.clipboard.writeText(`${text} ${url}`); setSaid("Copied. Paste it anywhere."); }
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") setSaid(`Couldn't share it. The link is ${url}`);
+    }
+  }
+  return <p className="share"><button className="link" onClick={share}>{label}</button> <span role="status">{said}</span></p>;
 }
 
 /** Stays hidden for a moment, so quick loads never flash it. */
