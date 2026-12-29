@@ -1,12 +1,10 @@
 # Football match prediction
 
-Free, open-source Premier League and La Liga predictions: the chance of every scoreline and, for the Premier
+Free Premier League and La Liga predictions: the chance of every scoreline and, for the Premier
 League, which players are likeliest to score, assist or be booked. No account, no ads, no tracking.
 
 **[Open the live site](https://couponfootball.onrender.com)** (free hosting, so the first visit can take a minute to wake up)
 
-[![CI](https://github.com/HitenAnand2207/Football-Prediction/actions/workflows/ci.yml/badge.svg)](https://github.com/HitenAnand2207/Football-Prediction/actions/workflows/ci.yml)
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/HitenAnand2207/Football-Prediction)
 
 **React + TypeScript, FastAPI, and a Dixon-Coles goals model written in NumPy.**
 
@@ -91,12 +89,12 @@ smart contract: proving a date only needs a hash.
 - **Gaps are shown.** Matches played without a locked prediction are listed.
 - **Checked by you.** Drop a `.ots` proof and its `.json` file on opentimestamps.org.
 
-**What it can't prove.** Someone could keep a second, private chain and publish whichever did better. The public commit
-history makes that harder, not impossible.
+**What it can't prove.** Someone could keep a second, private chain and publish whichever did better. Publishing
+every lock on the site, in one unbroken chain, makes that harder, not impossible.
 
-## Free API
+## API
 
-Anyone can call it, from any site. Interactive docs are at `/docs`.
+For this site only. Other sites can't read it from a browser.
 
 | Request | Returns |
 |---|---|
@@ -140,14 +138,9 @@ Open http://localhost:8000. For frontend work, also run `npm run dev` in `fronte
 
 To put it online for free, follow [docs/DEPLOY.md](docs/DEPLOY.md).
 
-## Contributing
+## Copyright and data
 
-Issues and pull requests are welcome. If you change a model, include its backtest numbers before and after.
-Ideas: more leagues, confirmed line-ups, and a test of whether missing players improve match predictions.
-
-## Licence and data
-
-The code is under the [MIT licence](LICENSE). The data isn't covered by it: results come from
+The code is private and [all rights are reserved](LICENSE). The data belongs to its sources: results come from
 [football-data.co.uk](https://www.football-data.co.uk), player data from
 [Fantasy Premier League](https://fantasy.premierleague.com), La Liga fixtures and squads from
 [ESPN](https://www.espn.com/soccer/), and headlines link to their publishers.

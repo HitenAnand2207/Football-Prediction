@@ -101,7 +101,6 @@ function Site({ path, league, go }: { path: string; league: LeagueCode; go: (eve
         <nav className="footer-links" aria-label="About this site">
           {LEGAL.map((p) => <a key={p.path} href={inLeague(p.path, league)} onClick={go} aria-current={path === p.path ? "page" : undefined}>{p.label}</a>)}
           <a href={CONTACT}>Contact</a>
-          <a href="/docs">Free API</a>
         </nav>
       </footer>
     </>

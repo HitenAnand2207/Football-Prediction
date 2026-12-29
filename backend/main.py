@@ -2,7 +2,8 @@
 
     uvicorn backend.main:app --reload
 
-There are no accounts and no database. Anyone may call the API from any site.
+There are no accounts and no database. The API is for this site only:
+browsers refuse to let other sites read it, and it has no public guide.
 """
 from __future__ import annotations
 
@@ -19,7 +20,6 @@ from typing import Literal
 from urllib.parse import urlencode
 
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -46,9 +46,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Football Prediction API", version="3.0.0", lifespan=lifespan,
-              description="Free and open. Premier League and La Liga match, scoreline and player predictions.")
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"])
+app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(GZipMiddleware, minimum_size=2000)
 
 
@@ -57,10 +55,9 @@ async def headers(request: Request, call_next):
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
-    if request.url.path != "/docs":  # Swagger UI loads from a CDN
-        response.headers["Content-Security-Policy"] = (
-            "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
-            "base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+        "base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
     return response
 
 

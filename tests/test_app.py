@@ -186,5 +186,7 @@ def test_challenge_hides_the_result_until_a_pick_is_made(client):
     assert outcome["correct"] == (outcome["result"] == 0)
 
 
-def test_other_sites_can_use_the_api(client):
-    assert client.get("/api/meta", headers={"origin": "https://example.org"}).headers["access-control-allow-origin"] == "*"
+def test_other_sites_cannot_read_the_api_and_it_has_no_guide(client):
+    assert "access-control-allow-origin" not in client.get("/api/meta", headers={"origin": "https://example.org"}).headers
+    for path in ("/docs", "/redoc", "/openapi.json"):
+        assert "swagger" not in client.get(path).text.lower() and '"paths"' not in client.get(path).text

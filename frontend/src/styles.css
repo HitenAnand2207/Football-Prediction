@@ -278,8 +278,7 @@ main:focus { outline: none; }
 .footer-links { flex-wrap: wrap; align-items: start; gap: 0 1.25rem; margin: 0; }
 .footer-links a::after { display: none; }
 .legal h2 { margin: 2.25rem 0 0.5rem; }
-.legal p + p, .legal ul { margin-top: 0.75rem; }
-.legal ul { display: grid; gap: 0.4rem; max-width: 65ch; padding-left: 1.2rem; list-style: disc; }
+.legal p + p { margin-top: 0.75rem; }
 .section-heading { margin: 3rem 0 0.7rem; }
 
 /* Players */
