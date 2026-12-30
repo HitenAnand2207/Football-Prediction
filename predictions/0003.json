@@ -1,0 +1,54 @@
+{
+ "number": 3,
+ "previous": "aa308d5ca2b0cfb4641dc44b9ba52e0f396a4480a8d3ac286c61330ada794b17",
+ "locked_at": "2026-12-30T12:53:17Z",
+ "results_through": {
+  "pl": "2026-12-27",
+  "laliga": "2026-12-21"
+ },
+ "code": "dd6c74e31b0ebdf215034ae4127f005d85e8f28b",
+ "matches": [
+  {
+   "league": "pl",
+   "id": 2645380,
+   "week": 19,
+   "kickoff": "2027-01-01T20:00:00Z",
+   "home": "Leeds",
+   "away": "Everton",
+   "probabilities": [
+    0.4846,
+    0.2966,
+    0.2188
+   ],
+   "expected_goals": [
+    1.47,
+    0.92
+   ],
+   "top_score": [
+    1,
+    1
+   ]
+  },
+  {
+   "league": "pl",
+   "id": 2645378,
+   "week": 19,
+   "kickoff": "2027-01-02T12:30:00Z",
+   "home": "Brighton",
+   "away": "Man United",
+   "probabilities": [
+    0.6176,
+    0.2194,
+    0.163
+   ],
+   "expected_goals": [
+    2.2,
+    1.07
+   ],
+   "top_score": [
+    1,
+    1
+   ]
+  }
+ ]
+}
