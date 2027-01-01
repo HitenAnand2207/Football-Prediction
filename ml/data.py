@@ -1,4 +1,4 @@
-"""Load match results from the football-data.co.uk CSVs: data/ is the Premier League, data/laliga/ is La Liga."""
+"""Load match results from the football-data.co.uk CSVs: data/ is the Premier League, data/laliga/ and so on are the others."""
 from __future__ import annotations
 
 import csv
@@ -8,11 +8,15 @@ from pathlib import Path
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
+# league -> its code at football-data.co.uk. The Premier League lives in data/ itself, the others in data/<league>/.
+DIVISIONS = {"pl": "E0", "laliga": "SP1", "seriea": "I1", "bundesliga": "D1", "ligue1": "F1"}
+
 # Short names in the source that readers wouldn't recognise
 NAMES = {
     "Ath Bilbao": "Athletic Bilbao", "Ath Madrid": "Atletico Madrid", "Betis": "Real Betis", "Celta": "Celta Vigo",
     "Espanol": "Espanyol", "La Coruna": "Deportivo", "Santander": "Racing Santander", "Sociedad": "Real Sociedad",
-    "Vallecano": "Rayo Vallecano",
+    "Vallecano": "Rayo Vallecano", "Milan": "AC Milan", "Ein Frankfurt": "Eintracht Frankfurt", "FC Koln": "Cologne",
+    "M'gladbach": "Gladbach", "Paris SG": "PSG",
 }
 
 
@@ -47,8 +51,8 @@ def _parse_date(text: str) -> date:
 def parse_csv(text: str) -> list[Match]:
     matches = []
     for row in csv.DictReader(text.splitlines()):
-        if not row.get("FTHG") or not row.get("FTAG"):
-            continue  # fixture without a result, or a blank line
+        if not all(row.get(k) for k in ("FTHG", "FTAG", "HST", "AST")):
+            continue  # fixture without a result, a blank line, or a match awarded without being finished
         day = _parse_date(row["Date"])
         try:
             odds = tuple(float(row[k]) for k in ("AvgCH", "AvgCD", "AvgCA"))

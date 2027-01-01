@@ -93,7 +93,7 @@ export function Predict({ meta, league, fixtures, matches }: { meta: Meta; leagu
   const [metric, setMetric] = useState<Metric>("score");
   const [[home, away], setTeams] = useState(() => initialTeams(meta.teams, [...matches.filter((m) => m.state === "live"), ...fixtures]));
   const page = matchPath(home, away, league);
-  const { data: p, error } = useApi<Prediction>(`/predict${page.slice(1)}`);
+  const { data: p, error } = useApi<Prediction>(page);
   const started = matches.find((m) => m.home === home && m.away === away);
   // Matches being played come before today's finished ones.
   const inState = (state: Match["state"]) => matches.filter((m) => m.state === state);
@@ -145,9 +145,26 @@ export function Predict({ meta, league, fixtures, matches }: { meta: Meta; leagu
             <dl className="facts">
               <div><dt>Goals for {p.home}, on average</dt><dd>{p.expected_goals[0].toFixed(1)}</dd></div>
               <div><dt>Goals for {p.away}, on average</dt><dd>{p.expected_goals[1].toFixed(1)}</dd></div>
-              <div><dt>Three or more goals in the match</dt><dd>{percent(p.over_2_5)}</dd></div>
               <div><dt>Both teams score</dt><dd>{percent(p.both_score)}</dd></div>
             </dl>
+          </div>
+          <div>
+            <h2>How many goals?</h2>
+            <dl className="facts ladder">
+              {p.goals_over.map((chance, i) => <div key={i}><dt>{i + 1} or more</dt><dd><i aria-hidden="true" style={{ width: percent(chance * 0.7, 1) }} />{percent(chance)}</dd></div>)}
+            </dl>
+          </div>
+          <div>
+            <h2>Side by side</h2>
+            <table className="data duel">
+              <thead><tr><th scope="col"><span className="sr">Chance</span></th><th scope="col">{p.home}</th><th scope="col">{p.away}</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Win or draw</th><td>{percent(p.probabilities[0] + p.probabilities[1])}</td><td>{percent(p.probabilities[2] + p.probabilities[1])}</td></tr>
+                <tr><th scope="row">Score first</th><td>{percent(p.first_goal[0])}</td><td>{percent(p.first_goal[1])}</td></tr>
+                <tr><th scope="row">Let none in</th><td>{percent(p.clean_sheet[0])}</td><td>{percent(p.clean_sheet[1])}</td></tr>
+                <tr><th scope="row">Win by two or more</th><td>{percent(p.win_by_two[0])}</td><td>{percent(p.win_by_two[1])}</td></tr>
+              </tbody>
+            </table>
           </div>
           <div>
             <h2>Last five matches</h2>

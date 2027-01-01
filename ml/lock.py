@@ -22,7 +22,7 @@ from opentimestamps.core.serialize import StreamDeserializationContext, StreamSe
 from opentimestamps.core.timestamp import DetachedTimestampFile
 
 from backend.http import get
-from backend.laliga import LaLiga
+from backend.espn import others
 from backend.live import Live
 from backend.record import FOLDER, load
 
@@ -100,18 +100,18 @@ def main() -> None:
 
     now = datetime.now(timezone.utc)
     matches, through, failed = [], {}, []
-    for code, live in (("pl", Live()), ("laliga", LaLiga())):
+    for live in (Live(), *others()):
         try:
             live.load_results()
             live.load_players()
         except Exception as error:  # skip this league: a stale prediction can't be taken back
             failed.append(f"{live.name}: {error}")
             continue
-        through[code] = live.league.matches[-1]["date"]
+        through[live.code] = live.league.matches[-1]["date"]
         for f in due(live.fixtures, locks, live.league.teams, now):
             p = live.league.predict(f["home"], f["away"])
             top = p["top_scores"][0]
-            matches.append({"league": code, **{k: f[k] for k in ("id", "week", "kickoff", "home", "away")},
+            matches.append({"league": live.code, **{k: f[k] for k in ("id", "week", "kickoff", "home", "away")},
                             "probabilities": [round(x, 4) for x in p["probabilities"]],
                             "expected_goals": p["expected_goals"], "top_score": [top["home"], top["away"]]})
     if matches:

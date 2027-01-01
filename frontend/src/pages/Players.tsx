@@ -3,6 +3,7 @@ import { fairOdds, inLeague, kickoff, percent, useApi, type Headline, type Leagu
 import { ago, headlinesAbout, HeadlineList } from "../Headlines";
 import { Loading } from "../shared";
 import { Shirt } from "../Shirt";
+import { keep, read } from "../store";
 
 type Sort = "chance" | "goals" | "assists" | "yellows";
 const SHOWN = 40;
@@ -10,7 +11,7 @@ const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toL
 
 function savedIds(key: string): number[] {
   try {
-    const ids = JSON.parse(localStorage.getItem(key) ?? "[]");
+    const ids = JSON.parse(read(key) ?? "[]");
     return Array.isArray(ids) ? ids : [];
   } catch { return []; }
 }
@@ -46,7 +47,7 @@ function PlayerCard({ p, meta, followed, onFollow, onClose }: { p: PlayerRow; me
               <div><dt>Chance to assist</dt><dd>{percent(p.chances.assist)}</dd></div>
               <div><dt>Chance to be booked</dt><dd>{percent(p.chances.booked)}</dd></div>
             </dl>
-          ) : <p className="muted">{meta.has_chances ? "No chances, because this player isn't available." : "We don't give La Liga players a chance of scoring, because the data it needs isn't free."}</p>}
+          ) : <p className="muted">{meta.has_chances ? "No chances, because this player isn't available." : `We don't give ${meta.name} players a chance of scoring, because the data it needs isn't free.`}</p>}
         </div>
       </div>
       {history.error && <p className="muted">{history.error}</p>}
@@ -92,9 +93,7 @@ export function Players({ meta, league }: { meta: Meta; league: LeagueCode }) {
   const [sort, setSort] = useState<Sort>("goals");
   const [all, setAll] = useState(false);
 
-  useEffect(() => {
-    try { localStorage.setItem(key, JSON.stringify(followed)); } catch { /* private browsing: kept until you leave */ }
-  }, [key, followed]);
+  useEffect(() => keep(key, JSON.stringify(followed)), [key, followed]);
   useEffect(() => { history.replaceState(null, "", inLeague(chosen ? `/players?player=${chosen}` : "/players", league)); }, [chosen, league]);
 
   if (!data) return <section className="page">{error ? <p className="notice" role="alert">{error}</p> : <Loading />}</section>;
@@ -109,7 +108,7 @@ export function Players({ meta, league }: { meta: Meta; league: LeagueCode }) {
   return (
     <section className="page">
       <h1>{meta.name} player updates</h1>
-      <p className="lede">Choose a player for their season, next match and news. Follow the ones you care about and they stay at the top, saved in this browser.</p>
+      <p className="lede">Choose a player for their season, next match and news. Follow the ones you care about and they stay at the top.</p>
       {player && <PlayerCard key={player.id} p={player} meta={meta} followed={followed.includes(player.id)} onFollow={() => follow(player.id)} onClose={() => setChosen(0)} />}
       {mine.length > 0 && <><h2 className="section-heading">Players you follow</h2><PlayerTable rows={mine} label="Players you follow" chances={meta.has_chances} onPick={pick} /></>}
       {news.length > 0 && <>

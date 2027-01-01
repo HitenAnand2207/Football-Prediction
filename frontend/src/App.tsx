@@ -1,22 +1,27 @@
 import { useEffect, useState, type MouseEvent } from "react";
 import { day, inLeague, LEAGUES, leagueInUrl, useApi, type Fixture, type LeagueCode, type Match, type Meta } from "./api";
 import { transition } from "./motion";
+import { Account } from "./pages/Account";
 import { Accuracy } from "./pages/Accuracy";
 import { Challenge } from "./pages/Challenge";
+import { Home } from "./pages/Home";
 import { CONTACT, Privacy, Terms } from "./pages/Legal";
 import { MyTeam } from "./pages/MyTeam";
 import { Players } from "./pages/Players";
+import { Play } from "./pages/Play";
 import { Predict } from "./pages/Predict";
 import { Record } from "./pages/Record";
 import { Table } from "./pages/Table";
 import { Loading } from "./shared";
+import { loadAccount, useAccount } from "./store";
 
 const PAGES = [
-  { path: "/", label: "Predict" },
+  { path: "/predict", label: "Predict" },
+  { path: "/table", label: "Table" },
+  { path: "/play", label: "Play" },
+  { path: "/challenge", label: "Challenge" },
   { path: "/my-team", label: "My team" },
   { path: "/players", label: "Players" },
-  { path: "/challenge", label: "Challenge" },
-  { path: "/table", label: "Table" },
   { path: "/accuracy", label: "Accuracy" },
   { path: "/record", label: "Record" },
 ];
@@ -24,10 +29,15 @@ const LEGAL = [
   { path: "/privacy", label: "Privacy" },
   { path: "/terms", label: "Terms" },
 ];
+const OTHERS = [{ path: "/", label: "Football predictions" }, { path: "/account", label: "Your account" }];
+const EVERY_LEAGUE = ["/", "/account", "/record", "/privacy", "/terms"]; // pages that don't belong to one league
 
 export function App() {
   const [path, setPath] = useState(location.pathname);
   const [league, setLeague] = useState(leagueInUrl);
+  const { ready, name, guest } = useAccount();
+
+  useEffect(() => { void loadAccount(); }, []);
 
   useEffect(() => {
     const onPop = () => { setPath(location.pathname); setLeague(leagueInUrl()); };
@@ -36,7 +46,7 @@ export function App() {
   }, []);
 
   useEffect(() => { // a match sets its own title
-    if (path !== "/") document.title = `${[...PAGES, ...LEGAL].find((p) => p.path === path)?.label ?? "Page not found"}, ${LEAGUES[league]} | Coupon`;
+    if (path !== "/predict") document.title = `${[...PAGES, ...LEGAL, ...OTHERS].find((p) => p.path === path)?.label ?? "Page not found"}${EVERY_LEAGUE.includes(path) ? "" : `, ${LEAGUES[league]}`} | Coupon`;
   }, [path, league]);
 
   const go = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -60,13 +70,15 @@ export function App() {
             <a key={p.path} href={inLeague(p.path, league)} onClick={go} aria-current={path === p.path ? "page" : undefined}>{p.label}</a>
           ))}
         </nav>
-        <nav className="leagues" aria-label="League">
+        <a className="who" href={inLeague("/account", league)} onClick={go} aria-current={path === "/account" ? "page" : undefined}>{name ?? (guest ? "Guest" : "Sign in")}</a>
+        {!EVERY_LEAGUE.includes(path) && <nav className="leagues" aria-label="League">
           {(Object.keys(LEAGUES) as LeagueCode[]).map((code) => (
             <a key={code} href={inLeague(path, code)} onClick={go} aria-current={league === code ? "true" : undefined}>{LEAGUES[code]}</a>
           ))}
-        </nav>
+        </nav>}
       </header>
-      <Site key={league} path={path} league={league} go={go} />
+      {/* Starts again when someone signs in, except on the account page, which still has a recovery code to show. */}
+      {ready ? <Site key={`${league} ${path === "/account" ? "" : name}`} path={path} league={league} go={go} /> : <Loading />}
     </>
   );
 }
@@ -80,7 +92,10 @@ function Site({ path, league, go }: { path: string; league: LeagueCode; go: (eve
     <>
       <main id="main" tabIndex={-1}>
         {error && <p className="notice" role="alert">{error}</p>}
-        {path === "/my-team" ? meta ? <MyTeam teams={meta.teams} league={league} go={go} /> : !error && <Loading />
+        {path === "/" ? <Home go={go} />
+          : path === "/account" ? <Account go={go} />
+          : path === "/play" ? <Play league={league} fixtures={fixtures.data} go={go} />
+          : path === "/my-team" ? meta ? <MyTeam teams={meta.teams} league={league} go={go} /> : !error && <Loading />
           : path === "/players" ? meta ? <Players meta={meta} league={league} /> : !error && <Loading />
           : path === "/challenge" ? <Challenge league={league} />
           : path === "/table" ? <Table meta={meta} league={league} />
@@ -88,8 +103,8 @@ function Site({ path, league, go }: { path: string; league: LeagueCode; go: (eve
           : path === "/record" ? <Record />
           : path === "/privacy" ? <Privacy />
           : path === "/terms" ? <Terms />
-          : path === "/" ? meta && (fixtures.data || fixtures.error) && (scores.data || scores.error) ? <Predict meta={meta} league={league} fixtures={fixtures.data ?? []} matches={scores.data ?? []} /> : !error && <Loading />
-          : <section className="page"><h1>There's no page here</h1><p><a href={inLeague("/", league)} onClick={go}>Go to match predictions</a></p></section>}
+          : path === "/predict" ? meta && (fixtures.data || fixtures.error) && (scores.data || scores.error) ? <Predict meta={meta} league={league} fixtures={fixtures.data ?? []} matches={scores.data ?? []} /> : !error && <Loading />
+          : <section className="page"><h1>There's no page here</h1><p><a href={inLeague("/", league)} onClick={go}>Go to the home page</a></p></section>}
       </main>
 
       <footer>

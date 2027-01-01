@@ -18,7 +18,7 @@ import numpy as np
 
 from backend import fpl
 from backend.http import get
-from backend.laliga import LaLiga
+from backend.espn import Espn, others
 from backend.players import WINDOW, expected_minutes, player_chances, position_rates
 from backend.scoring import expected_goals
 from ml.data import load_matches
@@ -106,17 +106,15 @@ def main() -> None:
     ARTIFACT.write_text(json.dumps(artifact, separators=(",", ":")), encoding="utf-8")
     data = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), **fpl.snapshot(bootstrap, fixtures, weeks)}
     (ROOT / "artifacts" / "players.json").write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
-    refresh_laliga()
+    for league in others():
+        refresh(league)
 
 
-def refresh_laliga() -> None:
-    if not LaLiga.snapshot.exists():
-        LaLiga.snapshot.write_text('{"updated": "", "players": [], "fixtures": []}', encoding="utf-8")
-    spain = LaLiga()
-    spain.load_players()
-    spain.load_squads()
-    data = {"updated": spain.updated, "players": spain.players, "fixtures": spain.fixtures}
-    LaLiga.snapshot.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+def refresh(league: Espn) -> None:
+    league.load_players()
+    league.load_squads()
+    data = {"updated": league.updated, "players": league.players, "fixtures": league.fixtures}
+    league.snapshot.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
 
 
 if __name__ == "__main__":

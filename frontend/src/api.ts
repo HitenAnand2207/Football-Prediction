@@ -1,13 +1,32 @@
 import { useEffect, useState } from "react";
 
-export type LeagueCode = "pl" | "laliga";
-export const LEAGUES: Record<LeagueCode, string> = { pl: "Premier League", laliga: "La Liga" };
-export const leagueInUrl = (): LeagueCode => (new URLSearchParams(location.search).get("league") === "laliga" ? "laliga" : "pl");
+export const LEAGUES = { pl: "Premier League", laliga: "La Liga", seriea: "Serie A", bundesliga: "Bundesliga", ligue1: "Ligue 1" };
+export type LeagueCode = keyof typeof LEAGUES;
+export function leagueInUrl(): LeagueCode {
+  const code = new URLSearchParams(location.search).get("league") ?? "";
+  return Object.hasOwn(LEAGUES, code) ? code as LeagueCode : "pl";
+}
 export const inLeague = (path: string, league: LeagueCode = "pl") => (league === "pl" ? path : `${path}${path.includes("?") ? "&" : "?"}league=${league}`);
 export type Triple = [number, number, number];
 export type FormItem = { result: "W" | "D" | "L"; opponent: string; venue: "home" | "away"; score: string; date: string };
 export type Meta = { teams: string[]; season: string; through: string; matches: number; players_updated: string; name: string; has_chances: boolean };
-export type Fixture = { id: number; kickoff: string; home: string; away: string; probabilities: Triple };
+export type Fixture = { id: number; kickoff: string; home: string; away: string; probabilities: Triple; top_score: [number, number] };
+export type LeagueFixture = Fixture & { league: LeagueCode };
+export type HomeData = {
+  leagues: { code: LeagueCode; name: string; leader: string; accuracy: number; market: number | null; tested: number; favourites: { team: string; title: number }[] }[];
+  next: LeagueFixture[]; surest: LeagueFixture[];
+};
+export type Season = {
+  relegated: number;
+  rows: { team: string; position: number; points: number; title: number; top_four: number; relegated: number; finishes: number[] }[];
+  check: { tables: number; forecasts: number; log_loss: number; stays_log_loss: number; calibration: Bin[] };
+};
+export type Result = { season: number; home: string; away: string; score: [number, number] };
+export type Picked = {
+  league: LeagueCode; season: number; home: string; away: string; kickoff: string; pick: [number, number]; model: [number, number];
+  score: [number, number] | null; points: number | null; model_points: number | null;
+};
+export type Ranked = { name: string; points: number; played: number; exact: number; model_points: number };
 export type Scorer = { name: string; goals: number; own: boolean };
 export type Match = {
   id: number; kickoff: string; home: string; away: string; state: "live" | "finished";
@@ -42,8 +61,11 @@ export type Prediction = {
   expected_goals: [number, number];
   grid: number[][];
   top_scores: { home: number; away: number; probability: number }[];
-  over_2_5: number;
   both_score: number;
+  goals_over: number[];
+  clean_sheet: [number, number];
+  win_by_two: [number, number];
+  first_goal: [number, number];
   form: { home: FormItem[]; away: FormItem[] };
   meetings: { date: string; home: string; away: string; hg: number; ag: number }[];
   squads: { home: Squad; away: Squad };
@@ -80,10 +102,10 @@ export type Reveal = {
   model_pick: number; model_correct: boolean; model_probabilities: Triple;
 };
 
-export async function api<T>(path: string): Promise<T> {
+export async function api<T>(path: string, options?: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`/api${path}`);
+    response = await fetch(`/api${path}`, options);
   } catch {
     throw new Error("Can't reach the server. Check your connection and try again.");
   }
@@ -91,6 +113,9 @@ export async function api<T>(path: string): Promise<T> {
   if (!response.ok) throw new Error(typeof data?.detail === "string" ? data.detail : "The server couldn't answer. Try again in a minute.");
   return data as T;
 }
+
+export const send = <T = null>(method: "POST" | "PUT" | "DELETE", path: string, body?: unknown) =>
+  api<T>(path, { method, ...(body !== undefined && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }) });
 
 /** Loads once per path and keeps showing the previous data while the next loads. `every` reloads it, in seconds, while the page is visible. */
 export function useApi<T>(path: string | null, every?: number) {
@@ -117,6 +142,6 @@ export const day = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 export const kickoff = (iso: string) =>
   new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-export const matchPath = (home: string, away: string, league?: LeagueCode) => inLeague(`/?home=${encodeURIComponent(home)}&away=${encodeURIComponent(away)}`, league);
+export const matchPath = (home: string, away: string, league?: LeagueCode) => inLeague(`/predict?home=${encodeURIComponent(home)}&away=${encodeURIComponent(away)}`, league);
 /** Decimal odds at which a bet would break even if the chance is right. */
 export const fairOdds = (p: number) => { const o = 1 / p; return o >= 20 ? Math.round(o).toString() : o.toFixed(2); };

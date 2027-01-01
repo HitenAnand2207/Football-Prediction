@@ -1,6 +1,6 @@
-"""La Liga: fixtures, scores and squad statistics from ESPN's public JSON.
+"""Every league except the Premier League: fixtures, scores and squad statistics from ESPN's public JSON.
 
-Nobody publishes free expected goals or minutes for La Liga, so players get statistics here but no chances.
+Nobody publishes free expected goals or minutes for these leagues, so players get statistics here but no chances.
 """
 from __future__ import annotations
 
@@ -12,9 +12,15 @@ from backend import fpl
 from backend.http import get
 from backend.live import ARTIFACTS, RESULTS_EVERY, Live
 
-BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1"
+BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer"
 # ESPN name -> the name used in our results, where they differ
-NAMES = {"Alavés": "Alaves", "Athletic Club": "Athletic Bilbao", "Atlético Madrid": "Atletico Madrid", "Málaga": "Malaga"}
+NAMES = {"Alavés": "Alaves", "Athletic Club": "Athletic Bilbao", "Atlético Madrid": "Atletico Madrid", "Málaga": "Malaga",
+         "AS Roma": "Roma", "Internazionale": "Inter",
+         "1. FC Union Berlin": "Union Berlin", "Bayer Leverkusen": "Leverkusen", "Borussia Dortmund": "Dortmund",
+         "Borussia Mönchengladbach": "Gladbach", "FC Augsburg": "Augsburg", "FC Cologne": "Cologne", "Hamburg SV": "Hamburg",
+         "SC Freiburg": "Freiburg", "SC Paderborn 07": "Paderborn", "SV Elversberg": "Elversberg", "TSG Hoffenheim": "Hoffenheim",
+         "VfB Stuttgart": "Stuttgart",
+         "AJ Auxerre": "Auxerre", "AS Monaco": "Monaco", "Le Havre AC": "Le Havre", "Paris Saint-Germain": "PSG", "Stade Rennais": "Rennes"}
 STATES = {"pre": "upcoming", "in": "live", "post": "finished"}
 LINES = {"G": 1, "D": 2, "M": 3, "F": 4}
 
@@ -67,18 +73,19 @@ def squad(roster: dict) -> list[dict]:
     return players
 
 
-class LaLiga(Live):
-    name = "La Liga"
-    division = "SP1"
-    artifact = ARTIFACTS / "laliga.json"
-    snapshot = ARTIFACTS / "laliga-players.json"
+class Espn(Live):
     has_chances = False
+
+    def __init__(self, code: str, name: str, feed: str, relegated: int = 3) -> None:
+        self.code, self.name, self.base, self.relegated = code, name, f"{BASE}/{feed}", relegated
+        self.artifact, self.snapshot = ARTIFACTS / f"{code}.json", ARTIFACTS / f"{code}-players.json"
+        super().__init__()
 
     def jobs(self):
         return (*super().jobs(), ("squads", RESULTS_EVERY, self.load_squads))
 
     def fetch_day(self, day: str) -> list[dict]:
-        return matches(json.loads(get(f"{BASE}/scoreboard?dates={day}"))["events"])
+        return matches(json.loads(get(f"{self.base}/scoreboard?dates={day}"))["events"])
 
     def load_players(self) -> None:
         """Fixtures and results for last month, this month and next."""
@@ -89,11 +96,17 @@ class LaLiga(Live):
         self.fixtures = fpl.merge([f for f in self.fixtures if f["id"] in listed], fresh)
 
     def load_squads(self) -> None:
-        teams = json.loads(get(f"{BASE}/teams"))["sports"][0]["leagues"][0]["teams"]
+        teams = json.loads(get(f"{self.base}/teams"))["sports"][0]["leagues"][0]["teams"]
         with ThreadPoolExecutor(4) as pool:
-            rosters = pool.map(lambda t: json.loads(get(f"{BASE}/teams/{t['team']['id']}/roster")), teams)
+            rosters = pool.map(lambda t: json.loads(get(f"{self.base}/teams/{t['team']['id']}/roster")), teams)
             self.players = [p for r in rosters for p in squad(r)]
         self.updated = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
     def lineup(self, home: str, away: str) -> None:
         return None
+
+
+def others() -> list[Espn]:
+    """Germany and France send two clubs down directly. Their third-from-last plays off, which isn't counted."""
+    return [Espn("laliga", "La Liga", "esp.1"), Espn("seriea", "Serie A", "ita.1"),
+            Espn("bundesliga", "Bundesliga", "ger.1", relegated=2), Espn("ligue1", "Ligue 1", "fra.1", relegated=2)]

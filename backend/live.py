@@ -17,12 +17,14 @@ from backend import fpl
 from backend.http import get
 from backend.league import ARTIFACT, League
 from backend.players import WINDOW
-from ml.data import Match, match_dict, parse_csv
+from backend.season import projection
+from ml.data import DIVISIONS, Match, match_dict, parse_csv
 from ml.model import Params, fit
 
 log = logging.getLogger("uvicorn.error")
 ARTIFACTS = Path(__file__).resolve().parent.parent / "artifacts"
 PLAYERS_EVERY, RESULTS_EVERY, SCORES_EVERY = 3600, 6 * 3600, 60
+_one_at_a_time = threading.Lock()  # five leagues refitting together would starve a small server
 
 
 def season_code(day: date) -> str:
@@ -31,9 +33,10 @@ def season_code(day: date) -> str:
 
 
 class Live:
-    """The Premier League. backend/laliga.py changes where the data comes from."""
+    """The Premier League. backend/espn.py changes where the data comes from."""
+    code = "pl"
     name = "Premier League"
-    division = "E0"
+    relegated = 3  # clubs that go down
     artifact = ARTIFACT
     snapshot = ARTIFACTS / "players.json"
     has_chances = True  # enough player data to give each one a chance of scoring
@@ -50,6 +53,8 @@ class Live:
         self._scores_lock = threading.Lock()
         self._lineups: dict[int, tuple[float, dict]] = {}  # gameweek -> when it was loaded, and its player data
         self._lineups_lock = threading.Lock()
+        self._projection: tuple[League | None, list[dict]] = (None, [])  # the results it was worked out from, and how they could end
+        self._projection_lock = threading.Lock()
 
     def jobs(self):
         return ("results", RESULTS_EVERY, self.load_results), ("players", PLAYERS_EVERY, self.load_players)
@@ -61,17 +66,30 @@ class Live:
 
     def _refresh(self) -> None:
         try:
+            with _one_at_a_time:
+                self.projection()  # from the bundled results first, so the home page has something soon after waking up
             for name, every, job in self.jobs():
                 if time.monotonic() < self._due[name]:
                     continue
                 try:
-                    job()
+                    with _one_at_a_time:
+                        job()
                     self._due[name] = time.monotonic() + every
                 except Exception as error:  # keep serving the last good data
                     log.warning("Could not refresh %s: %s", name, error)
                     self._due[name] = time.monotonic() + 600
+            with _one_at_a_time:
+                self.projection()
         finally:
             self._lock.release()
+
+    def projection(self) -> list[dict]:
+        """How the season could finish. Worked out again only when there are new results."""
+        with self._projection_lock:
+            league = self.league
+            if self._projection[0] is not league:
+                self._projection = league, projection(league.model, league.table, league.matches, self.relegated)
+            return self._projection[1]
 
     def weeks_in_play(self) -> set[int]:
         """Gameweeks with a match that should be on now. Gives up after four hours if one is never marked as over."""
@@ -95,7 +113,7 @@ class Live:
             self._scores_due = time.monotonic() + SCORES_EVERY
 
     def fetch_day(self, week) -> list[dict]:
-        """The matches in one gameweek, or on one day for La Liga."""
+        """The matches in one gameweek, or on one day for the other leagues."""
         if not self._names:
             bootstrap = json.loads(get(f"{fpl.BASE}/bootstrap-static/"))
             self._names = fpl.club_names(bootstrap), fpl.player_names(bootstrap)
@@ -134,7 +152,7 @@ class Live:
         self.updated = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
     def load_results(self) -> None:
-        text = get(f"https://football-data.co.uk/mmz4281/{season_code(date.today())}/{self.division}.csv").decode("utf-8-sig")
+        text = get(f"https://football-data.co.uk/mmz4281/{season_code(date.today())}/{DIVISIONS[self.code]}.csv").decode("utf-8-sig")
         fresh = parse_csv(text)
         known = {m["id"]: m for m in self.league.all_matches}
         if all(m.id in known for m in fresh):

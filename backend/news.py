@@ -29,6 +29,29 @@ FEEDS = {
     "Real Betis": ("realbetis", "real-betis"), "Real Madrid": ("realmadrid", "real-madrid"),
     "Real Sociedad": ("realsociedad", "real-sociedad"), "Sevilla": ("sevilla", "sevilla"),
     "Valencia": ("valencia", "valencia"), "Villarreal": ("villarreal", "villarreal"),
+    # Serie A
+    "Atalanta": ("atalanta", "atalanta"), "Bologna": ("bologna", ""), "Cagliari": ("cagliari", ""),
+    "Como": ("como", ""), "Fiorentina": ("fiorentina", "fiorentina"), "Frosinone": ("frosinone", ""),
+    "Genoa": ("genoa", ""), "Inter": ("internazionale", "inter-milan"), "Juventus": ("juventus", "juventus"),
+    "Lazio": ("lazio", "lazio"), "Lecce": ("lecce", ""), "AC Milan": ("acmilan", ""), "Monza": ("monza", ""),
+    "Napoli": ("napoli", "napoli"), "Parma": ("parma", ""), "Roma": ("roma", "roma"), "Sassuolo": ("sassuolo", ""),
+    "Torino": ("torino", ""), "Udinese": ("udinese", ""), "Venezia": ("venezia", ""),
+    # Bundesliga. Gladbach has no feed.
+    "Augsburg": ("augsburg", ""), "Bayern Munich": ("bayernmunich", "bayern-munich"), "Cologne": ("cologne", ""),
+    "Dortmund": ("borussiadortmund", "borussia-dortmund"),
+    "Eintracht Frankfurt": ("eintrachtfrankfurt", "eintracht-frankfurt"), "Elversberg": ("elversberg", ""),
+    "Freiburg": ("freiburg", ""), "Gladbach": ("", ""), "Hamburg": ("hamburg", ""),
+    "Hoffenheim": ("hoffenheim", "hoffenheim"), "Leverkusen": ("bayerleverkusen", "bayer-leverkusen"),
+    "Mainz": ("mainz-05", ""), "Paderborn": ("paderborn", ""), "RB Leipzig": ("red-bull-leipzig", ""),
+    "Schalke 04": ("schalke", ""), "Stuttgart": ("stuttgart", ""), "Union Berlin": ("union-berlin", ""),
+    "Werder Bremen": ("werderbremen", ""),
+    # Ligue 1
+    "Angers": ("angers-sco", ""), "Auxerre": ("auxerre", ""), "Brest": ("brest", ""), "Le Havre": ("lehavre", ""),
+    "Le Mans": ("lemans", ""), "Lens": ("lens", ""), "Lille": ("lille", "lille"), "Lorient": ("lorient", ""),
+    "Lyon": ("lyon", "lyon"), "Marseille": ("marseille", "marseille"), "Monaco": ("monaco", "monaco"),
+    "Nice": ("nice", "nice"), "PSG": ("parisstgermain", "paris-st-germain"), "Paris FC": ("parisfc", ""),
+    "Rennes": ("rennes", "rennes"), "Strasbourg": ("strasbourg", ""), "Toulouse": ("toulouse", ""),
+    "Troyes": ("troyes-ac", ""),
 }
 SOURCES = (
     ("Guardian", "https://www.theguardian.com/football/{}/rss", "https://www.theguardian.com/"),

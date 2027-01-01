@@ -33,7 +33,7 @@ def test_only_matches_proven_before_kickoff_count(tmp_path):
     first = write(tmp_path, 1, None, [match(1), match(2)], "2026-12-27T09:00:00Z")
     second = write(tmp_path, 2, first["locks"][0]["sha256"], [match(3)], "2026-12-29T15:00:00Z")
     found = write(tmp_path, 3, second["locks"][1]["sha256"], [match(4)])
-    seen = record.view(found, [fixture(1), fixture(2, score=(0, 1)), fixture(3), fixture(4), fixture(5)], [])
+    seen = record.view(found, {"pl": [fixture(1), fixture(2, score=(0, 1)), fixture(3), fixture(4), fixture(5)]}, [])
     assert seen["intact"]
     assert {m["id"]: m["proof"] for m in seen["matches"]} == {1: "proven", 2: "proven", 3: "late", 4: "pending"}
     assert (seen["summary"]["played"], seen["summary"]["correct"], seen["summary"]["expected"]) == (2, 1, 1.2)
@@ -42,14 +42,19 @@ def test_only_matches_proven_before_kickoff_count(tmp_path):
 
 def test_a_match_moved_to_before_its_proof_does_not_count(tmp_path):
     found = write(tmp_path, 1, None, [match(1)], "2026-12-28T12:00:00Z")
-    assert record.view(found, [fixture(1, kickoff="2026-12-28T11:00:00Z")], [])["summary"]["played"] == 0
+    assert record.view(found, {"pl": [fixture(1, kickoff="2026-12-28T11:00:00Z")]}, [])["summary"]["played"] == 0
 
 
 def test_live_scores_are_not_results_and_old_seasons_still_have_them(tmp_path):
     found = write(tmp_path, 1, None, [match(1)], "2026-12-27T09:00:00Z")
-    assert record.view(found, [fixture(1, state="live")], [])["matches"][0]["score"] is None
+    assert record.view(found, {"pl": [fixture(1, state="live")]}, [])["matches"][0]["score"] is None
     old = [{"season": s, "home": "Arsenal", "away": "Chelsea", "hg": h, "ag": 1} for s, h in ((2025, 0), (2026, 3))]
-    assert record.view(found, [], old)["matches"][0]["score"] == [3, 1]
+    assert record.view(found, {"pl": []}, old)["matches"][0]["score"] == [3, 1]
+
+
+def test_a_league_added_later_has_no_gaps_from_before_it_joined(tmp_path):
+    found = write(tmp_path, 1, None, [match(1)])
+    assert record.view(found, {"seriea": [fixture(9)]}, [])["missed"] == []
 
 
 def test_changing_or_removing_a_file_breaks_the_chain(tmp_path):

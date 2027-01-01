@@ -1,4 +1,4 @@
-"""Everything the API reads from artifacts/model.json, or laliga.json for La Liga."""
+"""Everything the API reads from artifacts/model.json, or from laliga.json and so on for the other leagues."""
 from __future__ import annotations
 
 import json
@@ -80,8 +80,12 @@ class League:
             "expected_goals": [round(lh, 2), round(la, 2)],
             "grid": [[round(p, 5) for p in row[:6]] for row in grid[:6]],
             "top_scores": [{"home": h, "away": a, "probability": p} for p, h, a in sorted(cells, reverse=True)[:3]],
-            "over_2_5": sum(p for p, h, a in cells if h + a >= 3),
             "both_score": sum(p for p, h, a in cells if h and a),
+            "goals_over": [sum(p for p, h, a in cells if h + a > line) for line in (0.5, 1.5, 2.5, 3.5, 4.5)],
+            "clean_sheet": [sum(p for p, h, a in cells if a == 0), sum(p for p, h, a in cells if h == 0)],
+            "win_by_two": [sum(p for p, h, a in cells if h - a >= 2), sum(p for p, h, a in cells if a - h >= 2)],
+            # Goals arrive at a steady rate for each side, so the first one falls in proportion to those rates.
+            "first_goal": [(1 - grid[0][0]) * goals / (lh + la) for goals in (lh, la)],
             "form": {"home": self.form(home), "away": self.form(away)},
             "meetings": [{k: m[k] for k in ("date", "home", "away", "hg", "ag")} for m in meetings[-5:][::-1]],
         }

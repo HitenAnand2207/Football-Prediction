@@ -190,3 +190,12 @@ def test_other_sites_cannot_read_the_api_and_it_has_no_guide(client):
     assert "access-control-allow-origin" not in client.get("/api/meta", headers={"origin": "https://example.org"}).headers
     for path in ("/docs", "/redoc", "/openapi.json"):
         assert "swagger" not in client.get(path).text.lower() and '"paths"' not in client.get(path).text
+
+
+def test_home_has_every_league_and_goal_chances_make_sense(client, pair):
+    body = client.get("/api/home").json()
+    assert len(body["leagues"]) == 5 and all(0.4 < x["accuracy"] < 0.7 for x in body["leagues"])
+    p = client.get("/api/predict", params={"home": pair[0], "away": pair[1]}).json()
+    assert p["goals_over"] == sorted(p["goals_over"], reverse=True)
+    assert sum(p["first_goal"]) == pytest.approx(p["goals_over"][0])
+    assert p["win_by_two"][0] < p["probabilities"][0] and p["clean_sheet"][0] > p["clean_sheet"][1]

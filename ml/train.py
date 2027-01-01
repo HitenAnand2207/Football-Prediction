@@ -1,7 +1,7 @@
 """Backtest the model forward in time, fit it on all matches, write artifacts/model.json.
 
     python -m ml.train           # Premier League
-    python -m ml.train laliga    # La Liga, writes artifacts/laliga.json
+    python -m ml.train laliga    # another league, writes artifacts/laliga.json
 
 Hyperparameters are chosen on an early block of matches and scored on a later one,
 so the reported numbers come from matches that influenced nothing.

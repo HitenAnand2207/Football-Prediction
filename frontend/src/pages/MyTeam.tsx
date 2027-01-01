@@ -4,12 +4,9 @@ import { HeadlineList } from "../Headlines";
 import { transition } from "../motion";
 import { Loading, Scoreboard } from "../shared";
 import { Shirt } from "../Shirt";
+import { keep, read } from "../store";
 
 const keyFor = (league: LeagueCode) => (league === "pl" ? "my-team" : `my-team-${league}`);
-
-function savedTeam(key: string) {
-  try { return localStorage.getItem(key) ?? ""; } catch { return ""; }
-}
 
 function Club({ team, league, go }: { team: string; league: LeagueCode; go: (event: MouseEvent<HTMLAnchorElement>) => void }) {
   const query = `?team=${encodeURIComponent(team)}`;
@@ -59,19 +56,17 @@ function Club({ team, league, go }: { team: string; league: LeagueCode; go: (eve
 
 export function MyTeam({ teams, league, go }: { teams: string[]; league: LeagueCode; go: (event: MouseEvent<HTMLAnchorElement>) => void }) {
   const key = keyFor(league);
-  const [saved, setSaved] = useState(() => savedTeam(key));
+  const [saved, setSaved] = useState(() => read(key) ?? "");
   const team = teams.includes(saved) ? saved : ""; // a relegated club is no longer in the list
 
-  useEffect(() => {
-    try { localStorage.setItem(key, saved); } catch { /* private browsing: the choice lasts until you leave */ }
-  }, [key, saved]);
+  useEffect(() => keep(key, saved), [key, saved]);
 
   const choose = (name: string) => transition(() => { setSaved(name); scrollTo(0, 0); });
 
   if (!team) return (
     <section className="page">
       <h1>Choose your team</h1>
-      <p className="lede">See its live score, latest news and next matches here. Your choice is saved in this browser, so there's no need to sign in.</p>
+      <p className="lede">See its live score, latest news and next matches here. Your choice is saved in this browser, and in your account if you're signed in.</p>
       <div className="clubs">
         {teams.map((t) => <button key={t} onClick={() => choose(t)}><Shirt team={t} glides />{t}</button>)}
       </div>

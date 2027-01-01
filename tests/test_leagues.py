@@ -4,7 +4,8 @@ import xml.etree.ElementTree as ET
 import pytest
 from fastapi.testclient import TestClient
 
-from backend import fpl, laliga, main, news
+from backend import espn, fpl, main, news
+from backend.leagues import LEAGUES
 from backend.live import Live
 
 
@@ -27,25 +28,26 @@ def goal(name, own=False, scoring=True):
 
 
 def test_espn_matches_have_the_shape_the_app_uses():
-    match, = laliga.matches([event(details=[goal("A"), goal("A"), goal("B", own=True), goal("C", scoring=False)])])
+    match, = espn.matches([event(details=[goal("A"), goal("A"), goal("B", own=True), goal("C", scoring=False)])])
     assert (match["home"], match["kickoff"], match["week"], match["minute"]) == ("Alaves", "2026-12-20T13:00:00Z", "20261220", 90)
     assert match["state"] == "finished" and match["score"] == [3, 0]
     assert match["scorers"] == [[{"name": "A", "goals": 2, "own": False}, {"name": "B", "goals": 1, "own": True}], []]
-    assert laliga.matches([event(completed=False)]) == []  # postponed
-    assert "score" not in laliga.matches([event("pre", False)])[0]
+    assert espn.matches([event(completed=False)]) == []  # postponed
+    assert "score" not in espn.matches([event("pre", False)])[0]
 
 
-def test_both_leagues_are_served_and_kept_apart(client):
-    for code, name in (("pl", "Premier League"), ("laliga", "La Liga")):
+def test_every_league_is_served_and_kept_apart(client):
+    for code, size in (("pl", 20), ("laliga", 20), ("seriea", 20), ("bundesliga", 18), ("ligue1", 18)):
         q = {"league": code}
         teams = set(client.get("/api/meta", params=q).json()["teams"])
-        assert client.get("/api/meta", params=q).json()["name"] == name and len(teams) == 20
+        assert client.get("/api/meta", params=q).json()["name"] == LEAGUES[code].name and len(teams) == size
         assert {r["team"] for r in client.get("/api/table", params=q).json()} == teams
         assert {p["team"] for p in client.get("/api/players", params=q).json()} == teams <= set(news.FEEDS)
         match = client.get("/api/challenge", params=q).json()
         assert match["home"] in teams
         assert client.get(f"/api/challenge/{match['id']}", params={"pick": 0}).status_code == 200
-    assert not set(main.live.league.teams) & set(main.spain.league.teams)
+    everyone = [t for live in LEAGUES.values() for t in live.league.teams]
+    assert len(everyone) == len(set(everyone))
     assert client.get("/api/meta", params={"league": "nope"}).status_code == 422
     assert client.get("/api/predict", params={"home": "Arsenal", "away": "Barcelona"}).status_code == 422
 
@@ -74,10 +76,10 @@ def test_player_history_is_newest_first_cached_and_only_for_known_players(client
 
 
 def test_page_heads_describe_the_match_and_escape_the_address():
-    head = main.page_head("", {"home": "Barcelona", "away": "Elche"})
+    head = main.page_head("predict", {"home": "Barcelona", "away": "Elche"})
     assert "Barcelona v Elche prediction" in head and "%" in head
-    assert "Nott&#x27;m Forest v" in main.page_head("", {"home": "Nott'm Forest", "away": "Arsenal"})
-    bad = main.page_head("", {"home": "<script>", "away": "x"})
+    assert "Nott&#x27;m Forest v" in main.page_head("predict", {"home": "Nott'm Forest", "away": "Arsenal"})
+    bad = main.page_head("predict", {"home": "<script>", "away": "x"})
     assert "<script" not in bad
     assert "La Liga table" in main.page_head("table", {"league": "laliga"})
 
