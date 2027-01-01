@@ -1,0 +1,540 @@
+{
+ "number": 5,
+ "previous": "2d1a3e968bf3bb715c88da830d87bd3da34e585b335d0d7269075147a55dd707",
+ "locked_at": "2027-01-01T13:43:25Z",
+ "results_through": {
+  "pl": "2026-12-30",
+  "laliga": "2026-12-21",
+  "seriea": "2026-12-20",
+  "bundesliga": "2026-12-20",
+  "ligue1": "2026-12-13"
+ },
+ "code": "1e47ecc44aa9fafe5975638f6621f2f2f5e81c30",
+ "matches": [
+  {
+   "league": "pl",
+   "id": 2645379,
+   "week": 19,
+   "kickoff": "2027-01-03T14:00:00Z",
+   "home": "Chelsea",
+   "away": "Newcastle",
+   "probabilities": [
+    0.4918,
+    0.2452,
+    0.2629
+   ],
+   "expected_goals": [
+    2.0,
+    1.44
+   ],
+   "top_score": [
+    1,
+    1
+   ]
+  },
+  {
+   "league": "pl",
+   "id": 2645382,
+   "week": 19,
+   "kickoff": "2027-01-03T16:30:00Z",
+   "home": "Man City",
+   "away": "Tottenham",
+   "probabilities": [
+    0.492,
+    0.2913,
+    0.2167
+   ],
+   "expected_goals": [
+    1.56,
+    0.97
+   ],
+   "top_score": [
+    1,
+    1
+   ]
+  },
+  {
+   "league": "laliga",
+   "id": 401882749,
+   "week": "20270103",
+   "kickoff": "2027-01-03T15:15:00Z",
+   "home": "Real Madrid",
+   "away": "Getafe",
+   "probabilities": [
+    0.7379,
+    0.1807,
+    0.0814
+   ],
+   "expected_goals": [
+    2.16,
+    0.57
+   ],
+   "top_score": [
+    2,
+    0
+   ]
+  },
+  {
+   "league": "laliga",
+   "id": 401882751,
+   "week": "20270103",
+   "kickoff": "2027-01-03T17:30:00Z",
+   "home": "Racing Santander",
+   "away": "Athletic Bilbao",
+   "probabilities": [
+    0.2855,
+    0.2329,
+    0.4816
+   ],
+   "expected_goals": [
+    1.4,
+    1.87
+   ],
+   "top_score": [
+    1,
+    1
+   ]
+  },
+  {
+   "league": "laliga",
+   "id": 401882752,
+   "week": "20270103",
+   "kickoff": "2027-01-03T17:30:00Z",
+   "home": "Malaga",
+   "away": "Elche",
+   "probabilities": [
+    0.2753,
+    0.2546,
+    0.4701
+   ],
+   "expected_goals": [
+    1.19,
+    1.63
+   ],
+   "top_score": [
+    1,
+    1
+   ]
+  },
+  {
+   "league": "laliga",
+   "id": 401882755,
+   "week": "20270103",
+   "kickoff": "2027-01-03T20:00:00Z",
+   "home": "Celta Vigo",
+   "away": "Deportivo",
+   "probabilities": [
+    0.5252,
+    0.2538,
+    0.221
+   ],
+   "expected_goals": [
+    1.66,
+    0.99
+   ],
+   "top_score": [
+    1,
+    1
+   ]
+  },
+  {
+   "league": "seriea",
+   "id": 401875057,
+   "week": "20270102",
+   "kickoff": "2027-01-02T11:30:00Z",
+   "home": "Cagliari",
+   "away": "Genoa",
+   "probabilities": [
+    0.384,
+    0.285,
+    0.3309
+   ],
+   "expected_goals": [
+    1.14,
+    1.03
+   ],
+   "top_score": [
+    1,
+    0
+   ]
+  },
+  {
+   "league": "seriea",
+   "id": 401875014,
+   "week": "20270102",
+   "kickoff": "2027-01-02T14:00:00Z",
+   "home": "Fiorentina",
+   "away": "Lazio",
+   "probabilities": [
+    0.3136,
+    0.2405,
+    0.4459
+   ],
+   "expected_goals": [
+    1.27,
+    1.57
+   ],
+   "top_score": [
+    1,
+    1
+   ]
+  },
+  {
+   "league": "seriea",
+   "id": 401875042,
+   "week": "20270102",
+   "kickoff": "2027-01-02T14:00:00Z",
+   "home": "Torino",
+   "away": "Venezia",
+   "probabilities": [
+    0.5161,
+    0.2494,
+    0.2345
+   ],
+   "expected_goals": [
+    1.54,
+    0.94
+   ],
+   "top_score": [
+    1,
+    0
+   ]
+  },
+  {
+   "league": "seriea",
+   "id": 401875076,
+   "week": "20270102",
+   "kickoff": "2027-01-02T17:00:00Z",
+   "home": "Roma",
+   "away": "Frosinone",
+   "probabilities": [
+    0.616,
+    0.1693,
+    0.2146
+   ],
+   "expected_goals": [
+    2.77,
+    1.64
+   ],
+   "top_score": [
+    2,
+    1
+   ]
+  },
+  {
+   "league": "seriea",
+   "id": 401874986,
+   "week": "20270102",
+   "kickoff": "2027-01-02T19:45:00Z",
+   "home": "Monza",
+   "away": "AC Milan",
+   "probabilities": [
+    0.2565,
+    0.2252,
+    0.5183
+   ],
+   "expected_goals": [
+    1.19,
+    1.8
+   ],
+   "top_score": [
+    1,
+    1
+   ]
+  },
+  {
+   "league": "seriea",
+   "id": 401874793,
+   "week": "20270103",
+   "kickoff": "2027-01-03T11:30:00Z",
+   "home": "Inter",
+   "away": "Sassuolo",
+   "probabilities": [
+    0.7522,
+    0.1381,
+    0.1098
+   ],
+   "expected_goals": [
+    2.89,
+    1.05
+   ],
+   "top_score": [
+    2,
+    1
+   ]
+  },
+  {
+   "league": "seriea",
+   "id": 401874770,
+   "week": "20270103",
+   "kickoff": "2027-01-03T14:00:00Z",
+   "home": "Udinese",
+   "away": "Atalanta",
+   "probabilities": [
+    0.3037,
+    0.2321,
+    0.4642
+   ],
+   "expected_goals": [
+    1.32,
+    1.68
+   ],
+   "top_score": [
+    1,
+    1
+   ]
+  },
+  {
+   "league": "seriea",
+   "id": 401874830,
+   "week": "20270103",
+   "kickoff": "2027-01-03T14:00:00Z",
+   "home": "Como",
+   "away": "Lecce",
+   "probabilities": [
+    0.6671,
+    0.2065,
+    0.1265
+   ],
+   "expected_goals": [
+    1.87,
+    0.66
+   ],
+   "top_score": [
+    1,
+    0
+   ]
+  },
+  {
+   "league": "seriea",
+   "id": 401875020,
+   "week": "20270103",
+   "kickoff": "2027-01-03T17:00:00Z",
+   "home": "Parma",
+   "away": "Napoli",
+   "probabilities": [
+    0.1844,
+    0.2511,
+    0.5646
+   ],
+   "expected_goals": [
+    0.74,
+    1.53
+   ],
+   "top_score": [
+    0,
+    1
+   ]
+  },
+  {
+   "league": "seriea",
+   "id": 401875000,
+   "week": "20270103",
+   "kickoff": "2027-01-03T19:45:00Z",
+   "home": "Bologna",
+   "away": "Juventus",
+   "probabilities": [
+    0.3091,
+    0.2696,
+    0.4213
+   ],
+   "expected_goals": [
+    1.06,
+    1.29
+   ],
+   "top_score": [
+    0,
+    1
+   ]
+  },
+  {
+   "league": "ligue1",
+   "id": 401876367,
+   "week": "20270102",
+   "kickoff": "2027-01-02T16:00:00Z",
+   "home": "Brest",
+   "away": "Marseille",
+   "probabilities": [
+    0.4118,
+    0.2381,
+    0.3501
+   ],
+   "expected_goals": [
+    1.59,
+    1.45
+   ],
+   "top_score": [
+    1,
+    1
+   ]
+  },
+  {
+   "league": "ligue1",
+   "id": 401876360,
+   "week": "20270102",
+   "kickoff": "2027-01-02T20:00:00Z",
+   "home": "Troyes",
+   "away": "Rennes",
+   "probabilities": [
+    0.2762,
+    0.2169,
+    0.5069
+   ],
+   "expected_goals": [
+    1.41,
+    1.97
+   ],
+   "top_score": [
+    1,
+    1
+   ]
+  },
+  {
+   "league": "ligue1",
+   "id": 401876361,
+   "week": "20270102",
+   "kickoff": "2027-01-02T20:00:00Z",
+   "home": "Toulouse",
+   "away": "Angers",
+   "probabilities": [
+    0.647,
+    0.2053,
+    0.1477
+   ],
+   "expected_goals": [
+    1.98,
+    0.82
+   ],
+   "top_score": [
+    1,
+    0
+   ]
+  },
+  {
+   "league": "ligue1",
+   "id": 401876363,
+   "week": "20270102",
+   "kickoff": "2027-01-02T20:00:00Z",
+   "home": "Monaco",
+   "away": "Nice",
+   "probabilities": [
+    0.4909,
+    0.2348,
+    0.2743
+   ],
+   "expected_goals": [
+    1.72,
+    1.23
+   ],
+   "top_score": [
+    1,
+    1
+   ]
+  },
+  {
+   "league": "ligue1",
+   "id": 401876364,
+   "week": "20270102",
+   "kickoff": "2027-01-02T20:00:00Z",
+   "home": "Lorient",
+   "away": "Auxerre",
+   "probabilities": [
+    0.5085,
+    0.2647,
+    0.2268
+   ],
+   "expected_goals": [
+    1.45,
+    0.87
+   ],
+   "top_score": [
+    1,
+    0
+   ]
+  },
+  {
+   "league": "ligue1",
+   "id": 401876366,
+   "week": "20270103",
+   "kickoff": "2027-01-03T14:00:00Z",
+   "home": "Le Mans",
+   "away": "Lyon",
+   "probabilities": [
+    0.3098,
+    0.2538,
+    0.4363
+   ],
+   "expected_goals": [
+    1.2,
+    1.48
+   ],
+   "top_score": [
+    1,
+    1
+   ]
+  },
+  {
+   "league": "ligue1",
+   "id": 401876362,
+   "week": "20270103",
+   "kickoff": "2027-01-03T16:15:00Z",
+   "home": "Paris FC",
+   "away": "Le Havre",
+   "probabilities": [
+    0.653,
+    0.2049,
+    0.1421
+   ],
+   "expected_goals": [
+    1.97,
+    0.79
+   ],
+   "top_score": [
+    1,
+    0
+   ]
+  },
+  {
+   "league": "ligue1",
+   "id": 401876365,
+   "week": "20270103",
+   "kickoff": "2027-01-03T16:15:00Z",
+   "home": "Lille",
+   "away": "Strasbourg",
+   "probabilities": [
+    0.4648,
+    0.2505,
+    0.2848
+   ],
+   "expected_goals": [
+    1.54,
+    1.15
+   ],
+   "top_score": [
+    1,
+    1
+   ]
+  },
+  {
+   "league": "ligue1",
+   "id": 401876359,
+   "week": "20270103",
+   "kickoff": "2027-01-03T19:45:00Z",
+   "home": "Lens",
+   "away": "PSG",
+   "probabilities": [
+    0.2845,
+    0.2234,
+    0.4922
+   ],
+   "expected_goals": [
+    1.37,
+    1.87
+   ],
+   "top_score": [
+    1,
+    1
+   ]
+  }
+ ]
+}
