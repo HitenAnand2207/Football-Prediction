@@ -1,0 +1,36 @@
+{
+ "number": 6,
+ "previous": "314058e19dd18dabf92c3ab95066ced375015feea832374fd43ef8df6efa2760",
+ "locked_at": "2027-01-02T12:18:32Z",
+ "results_through": {
+  "pl": "2026-12-30",
+  "laliga": "2026-12-21",
+  "seriea": "2026-12-20",
+  "bundesliga": "2026-12-20",
+  "ligue1": "2026-12-13"
+ },
+ "code": "8d9bac94b9a4e465108341b5c84e7dd7777efd3b",
+ "matches": [
+  {
+   "league": "laliga",
+   "id": 401882756,
+   "week": "20270104",
+   "kickoff": "2027-01-04T20:00:00Z",
+   "home": "Real Betis",
+   "away": "Alaves",
+   "probabilities": [
+    0.5112,
+    0.2494,
+    0.2395
+   ],
+   "expected_goals": [
+    1.7,
+    1.09
+   ],
+   "top_score": [
+    1,
+    1
+   ]
+  }
+ ]
+}
